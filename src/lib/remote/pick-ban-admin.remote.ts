@@ -18,17 +18,19 @@ import { fullMatchQueryWithContext } from '#lib/server/db/helpers.ts';
 
 export const createPickBanConfig = command(
 	z.object({
-		divisionId: z.uuid(),
-		round: z.int().min(0).nullable()
+		seasonId: z.uuid(),
+		name: z.string(),
+		isGlobal: z.boolean()
 	}),
-	async ({ divisionId, round }) => {
+	async ({ seasonId, name, isGlobal }) => {
 		await roleGuard(AuthRole.ADMIN);
 
 		const [config] = await db
 			.insert(schema.pickBanConfig)
 			.values({
-				divisionId,
-				round
+				seasonId,
+				name,
+				isGlobal
 			})
 			.returning();
 

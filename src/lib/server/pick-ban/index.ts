@@ -1,6 +1,7 @@
 import { matchDivision } from '#lib/match.ts';
 import {
 	applyDecision,
+	configPriority,
 	firstMapFirstBanTeam,
 	fixedMapForGame,
 	isMatchComplete,
@@ -15,10 +16,10 @@ import {
 	RoomMapReportState,
 	RoomStatus,
 	submitReport,
+	type ConfigScope,
 	type DecisionActor,
 	type DecisionInput,
 	type MapCatalogEntry,
-	type MatchScope,
 	type PickBanConfigRow,
 	type ResolvedPickBanConfig,
 	type RoomMapState,
@@ -162,31 +163,50 @@ class PickBanService {
 		return config.enabled;
 	}
 
-	async getConfigsByScope(scope: MatchScope): Promise<PickBanConfigRow[]> {
-		return await db.query.pickBanConfig.findMany({
+	async getAppliedConfigs(scope: ConfigScope): Promise<PickBanConfigRow[]> {
+		const [seasonGlobal, scopedConfigs] = await Promise.all([
+			this.#getSeasonGlobalConfig(scope.seasonId),
+			this.#getScopedConfigs(scope)
+		]);
+
+		return [...scopedConfigs, ...(seasonGlobal ? [seasonGlobal] : [])];
+	}
+
+	async #getSeasonGlobalConfig(seasonId: string): Promise<PickBanConfigRow | null> {
+		const config = await db.query.pickBanConfig.findFirst({
 			where: {
-				bracketId: {
+				seasonId,
+				isGlobal: true
+			}
+		});
+
+		return config ?? null;
+	}
+
+	async #getScopedConfigs(scope: ConfigScope): Promise<PickBanConfigRow[]> {
+		const appliedRows = await db.query.appliedPickBanConfig.findMany({
+			where: {
+				bracketId: scope.bracketId ?? undefined,
+				groupId: scope.groupId ?? undefined,
+				round: {
 					OR: [
 						{
-							isNull: true
+							eq: scope.round ?? undefined
 						},
 						{
-							eq: scope.bracketId ?? undefined
-						}
-					]
-				},
-				divisionId: {
-					OR: [
-						{
 							isNull: true
-						},
-						{
-							eq: scope.divisionId ?? undefined
 						}
 					]
 				}
+			},
+			with: {
+				pickBanConfig: true
 			}
 		});
+
+		return appliedRows
+			.sort((a, b) => configPriority(a) - configPriority(b))
+			.map((row) => row.pickBanConfig);
 	}
 
 	/**
@@ -195,16 +215,20 @@ class PickBanService {
 	 */
 	async retrieveMatchConfig(match: ResolvedMatchWithContext): Promise<ResolvedPickBanConfig> {
 		const division = matchDivision(match);
+		if (!division) {
+			throw new Error(`Could not determine division of the match.`);
+		}
 
-		const scope: MatchScope = {
+		const scope: ConfigScope = {
+			seasonId: division.season.id,
 			bracketId: match.bracketId ?? null,
-			divisionId: division?.id ?? null,
+			groupId: match.groupId ?? null,
 			round: match.round ?? null
 		};
 
-		const configs = await this.getConfigsByScope(scope);
+		const configs = await this.getAppliedConfigs(scope);
 
-		return resolveConfig(scope, configs);
+		return resolveConfig(configs);
 	}
 
 	/**

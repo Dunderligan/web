@@ -12,9 +12,9 @@ import {
 	uniqueIndex,
 	uuid
 } from 'drizzle-orm/pg-core';
-import { sql } from 'drizzle-orm';
-import { enumToPgEnum } from './util';
-import { bracket, division, match, matchSlotEnum } from './tournament';
+import { isNotNull, sql } from 'drizzle-orm';
+import { enumToPgEnum, xor } from './util';
+import { bracket, group, match, matchSlotEnum, season } from './tournament';
 import { user } from './auth';
 import {
 	DecisionPoint,
@@ -53,17 +53,23 @@ export const winConditionEnum = pgEnum('win_condition', enumToPgEnum(WinConditio
 export const mapTypeEnum = pgEnum('pick_ban_map_type', enumToPgEnum(PickBanMapType));
 
 /**
- * Scoped pick and ban configuration. A nullable scope dimension means "any".
- * Exactly one row may exist per effective scope (nulls are treated as equal).
+ * Pick and ban rule configuration owned by a season.
+ *
+ * Values are partial: an unset property inherits from the season's global
+ * configuration, then from less specific applied scopes, then from the
+ * documented defaults. A season has exactly one global configuration.
  */
 export const pickBanConfig = pgTable(
 	'pick_ban_config',
 	{
 		id: uuid().primaryKey().defaultRandom(),
 
-		divisionId: uuid().references(() => division.id, { onDelete: 'cascade' }),
-		bracketId: uuid().references(() => bracket.id, { onDelete: 'cascade' }),
-		round: integer(),
+		seasonId: uuid()
+			.notNull()
+			.references(() => season.id, { onDelete: 'cascade' }),
+		name: text().notNull(),
+		/** The season-wide base configuration, applied to matches without a more specific one. */
+		isGlobal: boolean().notNull().default(false),
 
 		enabled: boolean(),
 		decisionTimeoutSeconds: integer(),
@@ -81,13 +87,49 @@ export const pickBanConfig = pgTable(
 		fixedMapIds: uuid().array()
 	},
 	(t) => [
-		unique('pick_ban_config_scope_key').on(t.divisionId, t.bracketId, t.round).nullsNotDistinct(),
+		unique('pick_ban_config_season_name_key').on(t.seasonId, t.name),
+		uniqueIndex('pick_ban_config_season_global_key')
+			.on(t.seasonId)
+			.where(sql`${t.isGlobal}`),
 		check('pick_ban_config_map_count', sql`${t.mapCount} is null or ${t.mapCount} >= 1`),
 		check(
 			'pick_ban_config_timeout',
 			sql`${t.decisionTimeoutSeconds} is null or ${t.decisionTimeoutSeconds} >= 1`
+		)
+	]
+);
+
+/**
+ * Assigns a pick and ban configuration to a scope. Each scope may have at most
+ * one configuration:
+ * - a group applies to every match in that group;
+ * - a bracket without a round applies to every match in the bracket;
+ * - a bracket with a round applies to the matches in that bracket round.
+ *
+ * A bracket round configuration is layered on top of the bracket-wide one,
+ * which is layered on top of the season's global configuration.
+ */
+export const appliedPickBanConfig = pgTable(
+	'applied_pick_ban_config',
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		pickBanConfigId: uuid()
+			.notNull()
+			.references(() => pickBanConfig.id, { onDelete: 'cascade' }),
+		bracketId: uuid().references(() => bracket.id, { onDelete: 'cascade' }),
+		groupId: uuid().references(() => group.id, { onDelete: 'cascade' }),
+		round: integer()
+	},
+	(t) => [
+		check('applied_pick_ban_config_scope', xor(isNotNull(t.bracketId), isNotNull(t.groupId))),
+		check(
+			'applied_pick_ban_config_round',
+			sql`${t.round} is null or (${t.round} >= 0 and ${t.bracketId} is not null)`
 		),
-		check('pick_ban_config_round', sql`${t.round} is null or ${t.round} >= 0`)
+		unique('applied_pick_ban_config_scope_key')
+			.on(t.bracketId, t.groupId, t.round)
+			.nullsNotDistinct(),
+		index('applied_pick_ban_config_config_id_idx').on(t.pickBanConfigId)
 	]
 );
 

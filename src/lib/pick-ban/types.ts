@@ -166,3 +166,16 @@ export type RoomState = {
 export type RoomSnapshot = RoomState & {
 	presence: RoomPresence;
 };
+
+export type MatchScope = {
+	seasonId: string;
+	bracketId: string | null;
+	groupId: string | null;
+	round: number | null;
+};
+
+export type AppliedConfigScope = {
+	bracketId: string | null;
+	groupId: string | null;
+	round: number | null;
+};

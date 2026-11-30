@@ -1,4 +1,4 @@
-import { PickBanMapType, WinCondition } from './types';
+import { PickBanMapType, WinCondition, type AppliedConfigScope, type MatchScope } from './types';
 
 /** A fully resolved configuration, with every setting set to a concrete value. */
 export type ResolvedPickBanConfig = {
@@ -57,14 +57,13 @@ export type PickBanConfigValues = {
 	fixedMapIds: string[] | null;
 };
 
-/** The dimensions of a match used to select config scopes. */
-export type MatchScope = {
-	divisionId: string | null;
-	bracketId: string | null;
-	round: number | null;
-};
-
-export type PickBanConfigRow = { id: string } & PickBanConfigValues & MatchScope;
+/** A configuration row as stored in the database. */
+export type PickBanConfigRow = {
+	id: string;
+	seasonId: string;
+	name: string;
+	isGlobal: boolean;
+} & PickBanConfigValues;
 
 /** A reason a resolved configuration cannot be used. */
 export enum PickBanConfigError {
@@ -103,9 +102,9 @@ export class InvalidPickBanConfigError extends Error {
 }
 
 /**
- * Documented defaults. Pick and ban is disabled unless a scope enables it; the timeout is
- * 60 seconds; bans and picks fall back to a random eligible option; conceding the first ban
- * is allowed; and no map or gamemode restrictions apply.
+ * Documented defaults. Pick and ban is disabled unless a configuration enables it; the
+ * timeout is 60 seconds; bans and picks fall back to a random eligible option; conceding
+ * the first ban is allowed; and no map or gamemode restrictions apply.
  */
 export const DEFAULT_PICK_BAN_CONFIG: ResolvedPickBanConfig = {
 	enabled: false,
@@ -122,29 +121,20 @@ export const DEFAULT_PICK_BAN_CONFIG: ResolvedPickBanConfig = {
 };
 
 /**
- * Resolves the effective configuration for a match.
+ * Resolves the effective configuration for a match by merging configs from
+ * least to most specific. The caller is responsible for ordering the rows,
+ * which for a match is:
+ * 1. the season's global configuration;
+ * 2. the applied bracket-wide or group-wide configuration;
+ * 3. the applied bracket round configuration.
  *
- * Scope precedence, most specific first:
- * 1. bracket + round
- * 2. bracket
- * 3. division + round
- * 4. division
- * 5. global
+ * Every unspecified value falls back to `DEFAULT_PICK_BAN_CONFIG`.
  */
-export function resolveConfig(
-	scope: MatchScope,
-	rows: PickBanConfigRow[],
-	validate = true
-): ResolvedPickBanConfig {
-	const appliedRows = rows
-		.filter((row) => scopeMatches(scope, row))
-		.map((row) => ({ row, rank: scopeRank(row) }))
-		.sort((a, b) => b.rank - a.rank); // least specific first
-
+export function resolveConfig(rows: PickBanConfigValues[], validate = true): ResolvedPickBanConfig {
 	let resolved = DEFAULT_PICK_BAN_CONFIG;
 
 	// apply each row in order, overriding any values that are set
-	for (const { row } of appliedRows) {
+	for (const row of rows) {
 		resolved = applyValues(resolved, row);
 	}
 
@@ -153,6 +143,26 @@ export function resolveConfig(
 		if (error) throw new InvalidPickBanConfigError(error);
 	}
 	return resolved;
+}
+
+export function configPriority(appliedRow: AppliedConfigScope): number {
+	if (appliedRow.groupId && appliedRow.round !== null) return 4;
+	if (appliedRow.groupId) return 3;
+	if (appliedRow.bracketId && appliedRow.round !== null) return 2;
+	if (appliedRow.bracketId) return 1;
+	return 0;
+}
+
+export function scopeAppliesToMatch(
+	appliedScope: AppliedConfigScope,
+	matchScope: MatchScope
+): boolean {
+	if (appliedScope.groupId && matchScope.groupId !== appliedScope.groupId) return false;
+	if (appliedScope.bracketId && matchScope.bracketId !== appliedScope.bracketId) return false;
+
+	if (appliedScope.round !== null && matchScope.round !== appliedScope.round) return false;
+
+	return true;
 }
 
 /** Validates a resolved configuration, returning the first error or `null` when it is usable. */
@@ -195,17 +205,6 @@ export function validateConfig(config: ResolvedPickBanConfig): PickBanConfigErro
 	return null;
 }
 
-/** Extracts the match scope from a configuration row. */
-export function configRowToMapScope(
-	row: Pick<PickBanConfigRow, 'divisionId' | 'bracketId' | 'round'>
-): MatchScope {
-	return {
-		divisionId: row.divisionId,
-		bracketId: row.bracketId,
-		round: row.round
-	};
-}
-
 /**
  * Normalizes configuration values by clearing properties that are explicitly
  * ignored by a boolean flag. Returns a copy of the input object instead of mutating it.
@@ -218,32 +217,6 @@ export function normalizeValues(values: PickBanConfigValues): PickBanConfigValue
 	if (!normalized.setFirstGamemodeId) normalized.firstGamemodeId = null;
 
 	return normalized;
-}
-
-/**
- * Whether a configuration row matches a given match scope.
- * All defined scope dimensions must equal the match's value for the row to apply.
- */
-function scopeMatches(scope: MatchScope, row: PickBanConfigRow): boolean {
-	if (row.divisionId !== null && row.divisionId !== scope.divisionId) return false;
-	if (row.bracketId !== null && row.bracketId !== scope.bracketId) return false;
-	if (row.round !== null && row.round !== scope.round) return false;
-	return true;
-}
-
-/** Lower numbers are more specific. */
-function scopeRank(row: PickBanConfigRow): number {
-	const hasDivision = row.divisionId !== null;
-	const hasBracket = row.bracketId !== null;
-	const hasRound = row.round !== null;
-
-	if (hasBracket && hasRound) return 1;
-	if (hasBracket) return 2;
-
-	if (hasDivision && hasRound) return 3;
-	if (hasDivision) return 4;
-
-	return 5;
 }
 
 function applyValues(base: ResolvedPickBanConfig, row: PickBanConfigValues): ResolvedPickBanConfig {

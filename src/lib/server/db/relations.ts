@@ -5,7 +5,8 @@ const relations = defineRelations(schema, (r) => ({
 	season: {
 		divisions: r.many.division(),
 		registration: r.one.registration(),
-		checkins: r.many.playerCheckin()
+		checkins: r.many.playerCheckin(),
+		pickBanConfigs: r.many.pickBanConfig()
 	},
 	division: {
 		season: r.one.season({
@@ -15,8 +16,7 @@ const relations = defineRelations(schema, (r) => ({
 		}),
 		groups: r.many.group(),
 		brackets: r.many.bracket(),
-		awards: r.many.playerAward(),
-		pickBanConfigs: r.many.pickBanConfig()
+		awards: r.many.playerAward()
 	},
 	group: {
 		division: r.one.division({
@@ -25,7 +25,8 @@ const relations = defineRelations(schema, (r) => ({
 			optional: false
 		}),
 		rosters: r.many.roster(),
-		matches: r.many.match()
+		matches: r.many.match(),
+		appliedPickBanConfigs: r.many.appliedPickBanConfig()
 	},
 	team: {
 		rosters: r.many.roster(),
@@ -105,7 +106,7 @@ const relations = defineRelations(schema, (r) => ({
 			optional: false
 		}),
 		matches: r.many.match(),
-		pickBanConfigs: r.many.pickBanConfig()
+		appliedPickBanConfigs: r.many.appliedPickBanConfig()
 	},
 	registration: {
 		season: r.one.season({
@@ -199,18 +200,31 @@ const relations = defineRelations(schema, (r) => ({
 		roomMaps: r.many.roomMap()
 	},
 	pickBanConfig: {
-		division: r.one.division({
-			from: r.pickBanConfig.divisionId,
-			to: r.division.id
+		season: r.one.season({
+			from: r.pickBanConfig.seasonId,
+			to: r.season.id,
+			optional: false
 		}),
-		bracket: r.one.bracket({
-			from: r.pickBanConfig.bracketId,
-			to: r.bracket.id
-		}),
+		applications: r.many.appliedPickBanConfig(),
 		firstGamemode: r.one.gamemode({
 			from: r.pickBanConfig.firstGamemodeId,
 			to: r.gamemode.id,
 			alias: 'firstGamemode'
+		})
+	},
+	appliedPickBanConfig: {
+		pickBanConfig: r.one.pickBanConfig({
+			from: r.appliedPickBanConfig.pickBanConfigId,
+			to: r.pickBanConfig.id,
+			optional: false
+		}),
+		bracket: r.one.bracket({
+			from: r.appliedPickBanConfig.bracketId,
+			to: r.bracket.id
+		}),
+		group: r.one.group({
+			from: r.appliedPickBanConfig.groupId,
+			to: r.group.id
 		})
 	},
 	room: {
