@@ -9,7 +9,9 @@
 	import { SvelteMap } from 'svelte/reactivity';
 	import Tabs from '../ui/Tabs.svelte';
 	import type { ClassValue } from 'svelte/elements';
-	import { compare, gamemodeIcon } from '#lib/util.ts';
+	import { compare } from '#lib/util.ts';
+	import GamemodeIcon from '../ui/GamemodeIcon.svelte';
+	import MapImage from '../ui/MapImage.svelte';
 
 	type Props = {
 		interactive?: boolean;
@@ -118,12 +120,19 @@
 					label: gamemode.name,
 					value: gamemode.id,
 					disabled,
-					icon: gamemodeIcon(gamemode.slug),
 					title: disabled ? formatEligibility(eligibility) : undefined
 				};
 			})
 			.toSorted((a, b) => a.label.localeCompare(b.label))}
-	/>
+	>
+		{#snippet renderIcon(gamemodeId)}
+			{@const gamemode = context.gamemodes.find((gamemode) => gamemode.id === gamemodeId)}
+
+			{#if gamemode}
+				<GamemodeIcon slug={gamemode.slug} class="text-xl" />
+			{/if}
+		{/snippet}
+	</Tabs>
 
 	<div class="mt-4 grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2">
 		{#each shownMaps as { eligibility, ...map } (map.id)}
@@ -136,7 +145,7 @@
 						? { title: formatEligibility(eligibility) }
 						: {}}
 				>
-					<img src="/maps/{map.slug}.webp" alt={map.name} class="h-24 w-full object-cover" />
+					<MapImage {map} class="h-24 w-full object-cover" />
 
 					<div class="py-1.5">
 						{map.name}

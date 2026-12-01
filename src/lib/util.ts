@@ -79,44 +79,6 @@ export function capitalize(str: string) {
 	return str.charAt(0).toUpperCase() + str.slice(1);
 }
 
-export function roleIcon(role: Role): string {
-	switch (role) {
-		case 'tank':
-			return 'ph:shield';
-		case 'damage':
-			return 'ph:sword';
-		case 'support':
-			return 'ph:bandaids';
-		case 'flex':
-			return 'ph:star';
-		case 'coach':
-			return 'ph:clipboard';
-		case 'manager':
-			return 'ph:suitcase';
-	}
-
-	return 'ph:question-mark';
-}
-
-export function gamemodeIcon(slug: string): string {
-	switch (slug) {
-		case 'control':
-			return 'ph:flag-checkered';
-		case 'escort':
-			return 'ph:package';
-		case 'flashpoint':
-			return 'ph:lightning';
-		case 'hybrid':
-			return 'ph:map-trifold';
-		case 'push':
-			return 'ph:robot';
-		case 'clash':
-			return 'ph:swords';
-		default:
-			return 'ph:question';
-	}
-}
-
 /** Aggregate a number of groups into single collections of rosters and matches. */
 export function aggregateGroups<R, M>(groups: { rosters: R[]; matches: M[] }[]) {
 	return {

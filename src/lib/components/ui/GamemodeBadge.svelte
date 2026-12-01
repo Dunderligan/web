@@ -1,8 +1,7 @@
 <script lang="ts">
 	import type { GamemodeCatalogEntry } from '#lib/pick-ban/index.ts';
 	import type { ClassValue } from 'svelte/elements';
-	import Icon from './Icon.svelte';
-	import { gamemodeIcon } from '#lib/util.ts';
+	import GamemodeIcon from './GamemodeIcon.svelte';
 
 	type Props = {
 		gamemode: GamemodeCatalogEntry;
@@ -18,5 +17,5 @@
 		'flex items-center justify-center rounded-full bg-white p-1 text-gray-700 shadow dark:bg-gray-800 dark:text-gray-300'
 	]}
 >
-	<Icon icon={gamemodeIcon(gamemode.slug)} class="text-sm" title={gamemode.name} />
+	<GamemodeIcon slug={gamemode.slug} class="text-lg" title={gamemode.name} />
 </span>

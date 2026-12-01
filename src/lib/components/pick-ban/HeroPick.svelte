@@ -9,9 +9,10 @@
 	import { SvelteMap } from 'svelte/reactivity';
 	import Tabs from '../ui/Tabs.svelte';
 	import type { ClassValue } from 'svelte/elements';
-	import { compare, formatRole, isHeroRole, roleIcon } from '#lib/util.ts';
+	import { compare, formatRole, isHeroRole } from '#lib/util.ts';
 	import { Role, type MatchSlot } from '#lib/types.ts';
 	import HeroPortrait from '../ui/HeroPortrait.svelte';
+	import RoleIcon from '../ui/RoleIcon.svelte';
 
 	type Props = {
 		interactive?: boolean;
@@ -114,11 +115,14 @@
 				label: formatRole(role),
 				value: role,
 				disabled,
-				icon: roleIcon(role),
 				title: disabled ? formatEligibility(eligibility) : undefined
 			};
 		})}
-	/>
+	>
+		{#snippet renderIcon(role)}
+			<RoleIcon {role} class="text-xl" />
+		{/snippet}
+	</Tabs>
 
 	<div class="mt-4 grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-2">
 		{#each shownHeroes as { eligibility, ...hero } (hero.id)}

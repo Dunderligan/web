@@ -70,6 +70,7 @@ The project uses [Oxfmt](https://oxc.rs/docs/guide/usage/formatter.html) for cod
 
 - [Cloud services (for the full setup)](./cloud-services.md)
 - [Database documentation](./database.md)
+- [Icons](./icons.md)
 
 ### Contributing
 

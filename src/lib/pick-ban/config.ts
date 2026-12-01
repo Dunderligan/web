@@ -143,10 +143,10 @@ export function resolveConfig(rows: PickBanConfigValues[], validate = true): Res
 }
 
 export function configPriority(appliedRow: AppliedConfigScope): number {
-	if (appliedRow.groupId && appliedRow.round !== null) return 4;
-	if (appliedRow.groupId) return 3;
-	if (appliedRow.bracketId && appliedRow.round !== null) return 2;
-	if (appliedRow.bracketId) return 1;
+	if (appliedRow.bracketId && appliedRow.round !== null) return 4;
+	if (appliedRow.bracketId) return 3;
+	if (appliedRow.groupId && appliedRow.round !== null) return 2;
+	if (appliedRow.groupId) return 1;
 	return 0;
 }
 

@@ -1,8 +1,9 @@
 <script lang="ts">
 	import type { Member } from '#lib/types.ts';
 	import type { ClassValue } from 'svelte/elements';
-	import { capitalize, roleIcon } from '#lib/util.ts';
+	import { capitalize } from '#lib/util.ts';
 	import Icon from '../ui/Icon.svelte';
+	import RoleIcon from '../ui/RoleIcon.svelte';
 	import Rank from '../ui/Rank.svelte';
 	import Table from './Table.svelte';
 	import Link from '../ui/Link.svelte';
@@ -34,7 +35,7 @@
 />
 
 {#snippet roleCell({ role }: Member)}
-	<Icon class="text-xl" icon={roleIcon(role)} title={capitalize(role)} />
+	<RoleIcon class="text-xl" {role} title={capitalize(role)} />
 {/snippet}
 
 {#snippet battletagCell({ player, isCaptain, registeredName }: Member)}

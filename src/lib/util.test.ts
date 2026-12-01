@@ -19,7 +19,6 @@ import {
 	isPlayerRole,
 	mapEmptyToUndefined,
 	parseMatchQueryParams,
-	roleIcon,
 	shortenTeamName,
 	socialMediaPlatformDomains,
 	toSlug
@@ -102,17 +101,6 @@ describe('shortenTeamName', () => {
 
 	it('strips parentheses and colons before shortening', () => {
 		expect(shortenTeamName('(Team) A: B')).toBe('TAB');
-	});
-});
-
-describe('roleIcon', () => {
-	it('maps roles to icons', () => {
-		expect(roleIcon(Role.TANK)).toBe('ph:shield');
-		expect(roleIcon(Role.DAMAGE)).toBe('ph:sword');
-		expect(roleIcon(Role.SUPPORT)).toBe('ph:bandaids');
-		expect(roleIcon(Role.FLEX)).toBe('ph:star');
-		expect(roleIcon(Role.COACH)).toBe('ph:clipboard');
-		expect(roleIcon(Role.MANAGER)).toBe('ph:suitcase');
 	});
 });
 

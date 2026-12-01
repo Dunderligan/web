@@ -6,8 +6,7 @@
 		compareRoles,
 		isOrganizationRole,
 		isPlayerRole,
-		ORGANIZATION_ROLES,
-		roleIcon
+		ORGANIZATION_ROLES
 	} from '#lib/util.ts';
 	import Button from '../ui/Button.svelte';
 	import Checkbox from '../form/Checkbox.svelte';
@@ -20,6 +19,7 @@
 	import { isLegacyRank } from '#lib/rank.ts';
 	import Notice from '../ui/Notice.svelte';
 	import Link from '../ui/Link.svelte';
+	import RoleIcon from '../ui/RoleIcon.svelte';
 
 	type Props = {
 		legacyRanks: boolean;
@@ -406,14 +406,17 @@
 		class="grow"
 		value={role}
 		onValueChange={(newRole) => onRoleChange(newRole as Role)}
-		itemIcon={(role) => roleIcon(role as Role)}
 		items={Object.values(Role).map((role) => ({
 			label: capitalize(role),
 			value: role,
 			disabled: disableFilledRoles && isRoleFilled(role)
 		}))}
 		{disabled}
-	/>
+	>
+		{#snippet itemSnippet(item)}
+			<RoleIcon role={item.value as Role} class="shrink-0 text-lg" />
+		{/snippet}
+	</Select>
 {/snippet}
 
 {#snippet rankInput({

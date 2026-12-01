@@ -3,6 +3,7 @@
 	import Icon from './Icon.svelte';
 	import { Button } from 'bits-ui';
 	import type { ResolvedPathname } from '$app/types';
+	import type { Snippet } from 'svelte';
 
 	type Item = {
 		label: string;
@@ -19,6 +20,8 @@
 		class?: ClassValue;
 		fillIcons?: boolean;
 		onitemclick?: (value: T) => void;
+		/** Renders a custom icon for each tab instead of the `icon` property. */
+		renderIcon?: Snippet<[T]>;
 	};
 
 	let {
@@ -26,7 +29,8 @@
 		selected = $bindable(items[0].value),
 		class: classProp,
 		fillIcons = false,
-		onitemclick
+		onitemclick,
+		renderIcon
 	}: Props = $props();
 </script>
 
@@ -59,7 +63,9 @@
 						]
 			]}
 		>
-			{#if renderedIcon}
+			{#if renderIcon}
+				{@render renderIcon(value)}
+			{:else if renderedIcon}
 				<Icon icon={renderedIcon} class="text-xl" />
 			{/if}
 

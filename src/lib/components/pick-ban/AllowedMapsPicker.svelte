@@ -11,7 +11,7 @@
 	} from '#lib/pick-ban/index.ts';
 	import { SaveContext } from '#lib/state/save.svelte.ts';
 	import type { TabItem } from '#lib/types.ts';
-	import { gamemodeIcon } from '#lib/util.ts';
+	import GamemodeIcon from '../ui/GamemodeIcon.svelte';
 
 	type Props = {
 		config: PickBanConfigRow;
@@ -32,7 +32,6 @@
 			.map((gamemode) => ({
 				label: gamemode.name,
 				value: gamemode.id,
-				icon: gamemodeIcon(gamemode.slug),
 				disabled:
 					resolvedConfig.allowedGamemodeIds !== null &&
 					!resolvedConfig.allowedGamemodeIds.includes(gamemode.id)
@@ -64,7 +63,15 @@
 </script>
 
 <div>
-	<Tabs items={gamemodeTabItems} bind:selected={selectedGamemodeId} />
+	<Tabs items={gamemodeTabItems} bind:selected={selectedGamemodeId}>
+		{#snippet renderIcon(gamemodeId)}
+			{@const gamemode = gamemodes.find((gamemode) => gamemode.id === gamemodeId)}
+
+			{#if gamemode}
+				<GamemodeIcon slug={gamemode.slug} class="text-xl" />
+			{/if}
+		{/snippet}
+	</Tabs>
 
 	<Table
 		key={(map) => map.id}

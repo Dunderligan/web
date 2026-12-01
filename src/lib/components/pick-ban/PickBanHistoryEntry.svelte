@@ -13,6 +13,7 @@
 	import GamemodeBadge from '../ui/GamemodeBadge.svelte';
 	import HeroPortrait from '../ui/HeroPortrait.svelte';
 	import Icon from '../ui/Icon.svelte';
+	import MapImage from '../ui/MapImage.svelte';
 	import RosterLogo from '../ui/RosterLogo.svelte';
 	import StatusIndicator from '../ui/StatusIndicator.svelte';
 	import type { HistoryEntry } from './PickBanHistory.svelte';
@@ -144,7 +145,7 @@
 	{@const gamemode = gamemodeFor(map)}
 
 	<div class="pointer-events-none absolute inset-y-0 right-0 -z-10 w-2/3" aria-hidden="true">
-		<img src="/maps/{map.slug}.webp" alt="" class="size-full rounded-lg object-cover opacity-35" />
+		<MapImage {map} alt="" class="size-full rounded-lg object-cover opacity-35" />
 
 		<div
 			class="absolute inset-0 bg-linear-to-r from-gray-50 via-gray-50/80 to-transparent dark:from-gray-900 dark:via-gray-900/50"
@@ -152,7 +153,7 @@
 	</div>
 
 	<div class="relative shrink-0">
-		<img src="/maps/{map.slug}.webp" alt={map.name} class="h-20 rounded-md object-cover" />
+		<MapImage {map} class="h-20 rounded-md object-cover" />
 
 		{#if gamemode}
 			<GamemodeBadge {gamemode} class="absolute -right-1 -bottom-1" />

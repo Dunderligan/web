@@ -17,7 +17,7 @@ All user-facing text is in Swedish, while code, comments and docs are in English
 
 ## Stack
 
-- SvelteKit 3 (configured through the `sveltekit()` plugin in `vite.config.ts`, no `svelte.config.js`), Svelte 5, adapter-node, experimental remote functions
+- SvelteKit 3, Svelte 5, adapter-node, experimental remote functions
 - Drizzle ORM 1.0.0-beta release; make sure docs are up do date when reading
 - Tailwind v4, Bits UI, Zod v4, Arctic (OAuth), S3 AWS SDK
 

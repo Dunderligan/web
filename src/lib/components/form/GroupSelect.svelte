@@ -15,7 +15,7 @@
 	const shownMode = $derived(selectedMode ?? mode);
 </script>
 
-<div class="flex grow items-center gap-1">
+<div class="grow gap-1 space-y-1">
 	{#await getDivisionsBySeason({ seasonId }) then { divisions }}
 		{@const options = divisions.flatMap((division) => {
 			const includeGroups = mode === 'group' || (mode === 'any' && selectedMode === 'group');
@@ -47,6 +47,7 @@
 		{#if mode === 'any'}
 			<Select
 				type="single"
+				class="w-full"
 				items={[
 					{
 						label: 'Grupp',
@@ -63,7 +64,7 @@
 
 		<Select
 			type="single"
-			class="grow"
+			class="w-full"
 			items={options}
 			bind:value={selectedId}
 			placeholder="Välj {shownMode === 'group' ? 'grupp' : 'bracket'}..."

@@ -6,6 +6,7 @@
 	import Table from '#lib/components/table/Table.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import GamemodeIcon from '#lib/components/ui/GamemodeIcon.svelte';
 	import type {
 		GamemodeCatalogEntry,
 		MapCatalogEntry,
@@ -13,7 +14,6 @@
 		ResolvedPickBanConfig
 	} from '#lib/pick-ban/index.ts';
 	import { SaveContext } from '#lib/state/save.svelte.ts';
-	import { gamemodeIcon } from '#lib/util.ts';
 
 	type Props = {
 		config: PickBanConfigRow;
@@ -106,7 +106,7 @@
 		{#snippet mapNameCell(map: MapCatalogEntry)}
 			{@const gamemode = gamemodeById(map.gamemodeId)}
 			{#if gamemode}
-				<Icon icon={gamemodeIcon(gamemode.slug)} title={gamemode.name} class="mr-2" />
+				<GamemodeIcon slug={gamemode.slug} title={gamemode.name} class="mr-2 text-lg" />
 			{/if}
 
 			<span class="text-lg font-semibold">{map.name}</span>

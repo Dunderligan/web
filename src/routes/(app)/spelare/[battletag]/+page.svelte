@@ -17,6 +17,7 @@
 	import OverwatchProfile from '#lib/components/ui/OverwatchProfile.svelte';
 	import Placement from '#lib/components/ui/Placement.svelte';
 	import Rank from '#lib/components/ui/Rank.svelte';
+	import RoleIcon from '#lib/components/ui/RoleIcon.svelte';
 	import RosterLogo from '#lib/components/ui/RosterLogo.svelte';
 	import Subheading from '#lib/components/ui/Subheading.svelte';
 	import TeamSocial from '#lib/components/ui/TeamSocial.svelte';
@@ -27,13 +28,7 @@
 		type ResolvedMatchWithContext,
 		type RosterWithGroup
 	} from '#lib/types.js';
-	import {
-		compareNullable,
-		flattenGroup,
-		formatDateTime,
-		isOrganizationRole,
-		roleIcon
-	} from '#lib/util.ts';
+	import { compareNullable, flattenGroup, formatDateTime, isOrganizationRole } from '#lib/util.ts';
 	import Link from '#lib/components/ui/Link.svelte';
 	import { resolve } from '$app/paths';
 
@@ -223,7 +218,7 @@
 			{/snippet}
 
 			{#snippet roleCell(membership: MembershipRow)}
-				<Icon icon={roleIcon(membership.role)} title={membership.role} />
+				<RoleIcon role={membership.role} title={membership.role} />
 			{/snippet}
 
 			{#snippet rankCell(membership: MembershipRow)}
