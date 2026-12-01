@@ -14,11 +14,20 @@
 	import Notice from '#lib/components/ui/Notice.svelte';
 	import { PickBanConfigError, resolveConfig, validateConfig } from '#lib/pick-ban/config.js';
 	import { PickBanMapType, WinCondition } from '#lib/pick-ban/types.js';
-	import { deletePickBanConfig, updatePickBanConfig } from '#lib/remote/pick-ban-admin.remote.js';
+	import {
+		applyPickBanConfig,
+		deletePickBanConfig,
+		updatePickBanConfig
+	} from '#lib/remote/pick-ban-admin.remote.js';
 	import { ConfirmContext } from '#lib/state/confirm.svelte.js';
 	import { SaveContext } from '#lib/state/save.svelte.js';
-	import type { Crumb } from '#lib/types.js';
-	import { capitalize, flattenDivision } from '#lib/util.js';
+	import { capitalize } from '#lib/util.js';
+	import InputField from '#lib/components/form/InputField.svelte';
+	import Label from '#lib/components/form/Label.svelte';
+	import AdminLinkList from '#lib/components/admin/AdminLinkList.svelte';
+	import CreateDialog from '#lib/components/admin/CreateDialog.svelte';
+	import GroupSelect from '#lib/components/form/GroupSelect.svelte';
+	import { formatRound } from '#lib/match.js';
 
 	const { data } = $props();
 
@@ -34,10 +43,16 @@
 		config = data.config;
 	});
 
-	const parentConfigs = $derived(data.parentConfigs);
-	const scope = $derived(data.scope);
+	let applyDialogOpen = $state(false);
+	let applyTo: 'group' | 'bracket' = $state('group');
+	let applyToId = $state<string | undefined>();
+	let applyToRound = $state<number | undefined>();
 
-	const resolvedConfig = $derived(resolveConfig(scope, [config, ...parentConfigs], false));
+	const parentConfig = $derived(data.parentConfig);
+
+	const resolvedConfig = $derived(
+		resolveConfig([...(parentConfig ? [parentConfig] : []), config], false)
+	);
 
 	const configErrorMessages: Record<PickBanConfigError, string> = {
 		[PickBanConfigError.INVALID_MAP_COUNT]: 'Antalet maps måste vara ett positivt heltal.',
@@ -52,27 +67,13 @@
 
 	const validateError = $derived(validateConfig(resolvedConfig));
 
-	const crumbs = $derived.by(() => {
-		const crumbs: Crumb[] = [];
-
-		if (config.division) {
-			const { season, division } = flattenDivision(config.division);
-
-			crumbs.push({ label: season.name, href: `/admin/sasong/${season.id}` });
-			crumbs.push({ label: division.name, href: `/admin/division/${division.id}` });
-		} else if (config.bracket) {
-			crumbs.push({ label: config.bracket.name, href: `/admin/bracket/${config.bracket.id}` });
-		}
-
-		crumbs.push({ label: 'Pick-ban', href: `/admin/pick-ban/${config.id}` });
-
-		return crumbs;
-	});
-
 	async function save() {
+		const { name, ...values } = config;
+
 		await updatePickBanConfig({
 			id: config.id,
-			values: config
+			name,
+			values
 		});
 	}
 
@@ -85,16 +86,20 @@
 			action: async () => {
 				await deletePickBanConfig({ id: config.id });
 
-				let redirectUrl = resolve('admin');
-				if (config.division) {
-					redirectUrl = resolve(`admin/division/${config.division.id}`);
-				} else if (config.bracket) {
-					redirectUrl = resolve(`admin/bracket/${config.bracket.id}`);
-				}
-
-				await goto(redirectUrl);
+				await goto(resolve(`admin/pick-ban/sasong/${data.season.id}`));
 			}
 		});
+	}
+
+	async function onApplyConfig() {
+		await applyPickBanConfig({
+			pickBanConfigId: config.id,
+			bracketId: (applyTo === 'bracket' && applyToId) || null,
+			groupId: (applyTo === 'group' && applyToId) || null,
+			round: null
+		});
+
+		applyDialogOpen = false;
 	}
 
 	function formatWinCondition(condition: WinCondition) {
@@ -116,7 +121,13 @@
 	}
 </script>
 
-<Breadcrumbs {crumbs} />
+<Breadcrumbs
+	crumbs={[
+		{ label: data.season.name, href: `/admin/sasong/${data.season.id}` },
+		{ label: 'Pick-ban', href: `/admin/pick-ban/sasong/${data.season.id}` },
+		{ label: config.name, href: `/admin/pick-ban/${config.id}` }
+	]}
+/>
 
 {#if validateError}
 	<Notice kind="error" class="mb-4">
@@ -324,7 +335,79 @@
 		{/snippet}
 	</PickBanConfigField>
 
+	<Label label="Namn">
+		<InputField
+			bind:value={config.name}
+			placeholder="T.ex. Map Pool A..."
+			oninput={saveCtx.setDirty}
+		/>
+	</Label>
+
 	<Button kind="destructive" label="Radera konfiguration" icon="ph:trash" onclick={onDeleteClick} />
 </AdminCard>
+
+{#if !config.isGlobal}
+	<AdminCard title="Tillämpningar">
+		<AdminLinkList
+			items={data.applications}
+			linkLabel={(app) => {
+				if (app.group) {
+					return `${app.group.name}, ${app.group.division.name}`;
+				} else if (app.bracket) {
+					return `${app.round ? formatRound(app.round) : ''}Slutspel ${app.bracket.name}, ${app.bracket.division.name}`;
+				} else {
+					return 'Okänd';
+				}
+			}}
+			linkHref={(app) => {
+				if (app.group) {
+					return resolve(`/admin/grupp/${app.group.id}`);
+				} else {
+					return resolve(`/admin/bracket/${app.bracket.id}`);
+				}
+			}}
+			emptyText="Denna pick-ban-konfiguration är inte tillämpad på någon grupp eller bracket."
+			oncreateclick={() => (applyDialogOpen = true)}
+		/>
+	</AdminCard>
+{/if}
+
+<CreateDialog
+	title="Tillämpa konfiguration"
+	bind:open={applyDialogOpen}
+	oncreate={onApplyConfig}
+	onclose={() => {
+		applyToId = undefined;
+		applyToRound = 0;
+	}}
+	disabled={!applyToId}
+>
+	<Label label="Tillämpa på">
+		<GroupSelect
+			mode="any"
+			seasonId={data.season.id}
+			bind:selectedId={applyToId}
+			bind:selectedMode={applyTo}
+		/>
+	</Label>
+
+	{#if applyTo === 'bracket'}
+		<Label label="Runda">
+			<Select
+				type="single"
+				class="grow"
+				bind:value={
+					() => applyToRound?.toString(), (v) => (applyToRound = v ? parseInt(v) : undefined)
+				}
+				items={Array.from({ length: 5 }, (_, i) => ({
+					label: formatRound(i),
+					value: i.toString()
+				}))}
+				canClear
+				placeholder="Tillämpas på alla rundor"
+			/>
+		</Label>
+	{/if}
+</CreateDialog>
 
 <SaveToast />

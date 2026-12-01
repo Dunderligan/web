@@ -298,7 +298,7 @@
 	disabled={!changeGroupTo}
 >
 	<Label label="Grupp">
-		<GroupSelect seasonId={season.id} bind:groupId={changeGroupTo} />
+		<GroupSelect seasonId={season.id} bind:selectedId={changeGroupTo} mode="any" />
 	</Label>
 </CreateDialog>
 

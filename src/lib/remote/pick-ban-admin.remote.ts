@@ -3,14 +3,7 @@ import { db, schema } from '#lib/server/db.ts';
 import z from 'zod';
 import { roleGuard } from './auth.remote';
 import { AuthRole } from '#lib/auth-role.ts';
-import {
-	configRowToMapScope,
-	InvalidPickBanConfigError,
-	normalizeValues,
-	PickBanMapType,
-	resolveConfig,
-	WinCondition
-} from '#lib/pick-ban/index.ts';
+import { normalizeValues, PickBanMapType, WinCondition } from '#lib/pick-ban/index.ts';
 import { eq } from 'drizzle-orm';
 import pickBanService from '#lib/server/pick-ban/index.ts';
 import { error } from '@sveltejs/kit';
@@ -58,9 +51,10 @@ const pickBanConfigValuesSchema = z.object({
 export const updatePickBanConfig = command(
 	z.object({
 		id: z.uuid(),
+		name: z.string().nonempty(),
 		values: pickBanConfigValuesSchema
 	}),
-	async ({ id, values }) => {
+	async ({ id, name, values }) => {
 		await roleGuard(AuthRole.ADMIN);
 
 		const config = await db.query.pickBanConfig.findFirst({
@@ -75,22 +69,25 @@ export const updatePickBanConfig = command(
 
 		const normalized = normalizeValues(values);
 
-		const scope = configRowToMapScope(config);
-		const applicableConfigs = await pickBanService.getConfigsByScope(scope);
-		const parentConfigs = applicableConfigs.filter((c) => c.id !== config.id);
+		// const scope = configRowToMapScope(config);
+		// const applicableConfigs = await pickBanService.getConfigsByScope(scope);
+		// const parentConfigs = applicableConfigs.filter((c) => c.id !== config.id);
 
-		try {
-			resolveConfig(scope, [{ id, ...scope, ...normalized }, ...parentConfigs]);
-		} catch (err) {
-			if (err instanceof InvalidPickBanConfigError) {
-				throw error(400, 'Invalid pick-ban config.');
-			}
-			throw err;
-		}
+		// try {
+		// 	resolveConfig(scope, [{ id, ...scope, ...normalized }, ...parentConfigs]);
+		// } catch (err) {
+		// 	if (err instanceof InvalidPickBanConfigError) {
+		// 		throw error(400, 'Invalid pick-ban config.');
+		// 	}
+		// 	throw err;
+		// }
 
 		const [updatedConfig] = await db
 			.update(schema.pickBanConfig)
-			.set(normalized)
+			.set({
+				...normalized,
+				name
+			})
 			.where(eq(schema.pickBanConfig.id, config.id))
 			.returning();
 
@@ -106,6 +103,41 @@ export const deletePickBanConfig = command(
 		await roleGuard(AuthRole.ADMIN);
 
 		await db.delete(schema.pickBanConfig).where(eq(schema.pickBanConfig.id, id));
+	}
+);
+
+export const applyPickBanConfig = command(
+	z.object({
+		pickBanConfigId: z.uuid(),
+		groupId: z.uuid().nullable(),
+		bracketId: z.uuid().nullable(),
+		round: z.int().min(1).nullable()
+	}),
+	async ({ pickBanConfigId, groupId, bracketId, round }) => {
+		await roleGuard(AuthRole.ADMIN);
+
+		const [application] = await db
+			.insert(schema.appliedPickBanConfig)
+			.values({
+				pickBanConfigId,
+				groupId,
+				bracketId,
+				round
+			})
+			.returning();
+
+		return { application };
+	}
+);
+
+export const removeAppliedPickBanConfig = command(
+	z.object({
+		id: z.uuid()
+	}),
+	async ({ id }) => {
+		await roleGuard(AuthRole.ADMIN);
+
+		await db.delete(schema.appliedPickBanConfig).where(eq(schema.appliedPickBanConfig.id, id));
 	}
 );
 

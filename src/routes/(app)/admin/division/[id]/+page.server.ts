@@ -14,12 +14,6 @@ export const load = async ({ params }) => {
 			season: true,
 			brackets: {
 				orderBy: (t) => divisionOrder(t.name)
-			},
-			pickBanConfigs: {
-				columns: {
-					id: true,
-					round: true
-				}
 			}
 		}
 	});

@@ -198,3 +198,9 @@ export function matchDivision(match: ResolvedMatchWithContext): NestedDivision |
 	if (match.bracket) return match.bracket.division;
 	return null;
 }
+
+const ROUND_NAMES = ['Final', 'Semifinal', 'Kvartsfinal', 'Åttondelsfinal', 'Sextondelsfinal'];
+
+export function formatRound(round: number): string {
+	return ROUND_NAMES[round] ?? `Runda ${round + 1}`;
+}

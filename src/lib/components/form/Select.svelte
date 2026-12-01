@@ -93,7 +93,7 @@
 			{@render renderedItemIcon(item)}
 		{/each}
 
-		<div class={[!label && !selectedLabel && 'opacity-80', 'grow text-left']}>
+		<div class={[!label && !selectedLabel && 'opacity-75', 'grow text-left']}>
 			{label ?? selectedLabel ?? placeholder}
 		</div>
 

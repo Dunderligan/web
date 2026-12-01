@@ -122,11 +122,8 @@ export const DEFAULT_PICK_BAN_CONFIG: ResolvedPickBanConfig = {
 
 /**
  * Resolves the effective configuration for a match by merging configs from
- * least to most specific. The caller is responsible for ordering the rows,
- * which for a match is:
- * 1. the season's global configuration;
- * 2. the applied bracket-wide or group-wide configuration;
- * 3. the applied bracket round configuration.
+ * least to most specific. The caller is responsible for ordering the rows
+ * from least to most specific, which is typically.
  *
  * Every unspecified value falls back to `DEFAULT_PICK_BAN_CONFIG`.
  */

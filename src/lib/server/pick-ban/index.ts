@@ -16,10 +16,10 @@ import {
 	RoomMapReportState,
 	RoomStatus,
 	submitReport,
-	type ConfigScope,
 	type DecisionActor,
 	type DecisionInput,
 	type MapCatalogEntry,
+	type MatchScope,
 	type PickBanConfigRow,
 	type ResolvedPickBanConfig,
 	type RoomMapState,
@@ -163,16 +163,16 @@ class PickBanService {
 		return config.enabled;
 	}
 
-	async getAppliedConfigs(scope: ConfigScope): Promise<PickBanConfigRow[]> {
+	async getAppliedConfigs(scope: MatchScope): Promise<PickBanConfigRow[]> {
 		const [seasonGlobal, scopedConfigs] = await Promise.all([
-			this.#getSeasonGlobalConfig(scope.seasonId),
+			this.getSeasonGlobalConfig(scope.seasonId),
 			this.#getScopedConfigs(scope)
 		]);
 
 		return [...scopedConfigs, ...(seasonGlobal ? [seasonGlobal] : [])];
 	}
 
-	async #getSeasonGlobalConfig(seasonId: string): Promise<PickBanConfigRow | null> {
+	async getSeasonGlobalConfig(seasonId: string): Promise<PickBanConfigRow | null> {
 		const config = await db.query.pickBanConfig.findFirst({
 			where: {
 				seasonId,
@@ -183,7 +183,7 @@ class PickBanService {
 		return config ?? null;
 	}
 
-	async #getScopedConfigs(scope: ConfigScope): Promise<PickBanConfigRow[]> {
+	async #getScopedConfigs(scope: MatchScope): Promise<PickBanConfigRow[]> {
 		const appliedRows = await db.query.appliedPickBanConfig.findMany({
 			where: {
 				bracketId: scope.bracketId ?? undefined,
@@ -219,7 +219,7 @@ class PickBanService {
 			throw new Error(`Could not determine division of the match.`);
 		}
 
-		const scope: ConfigScope = {
+		const scope: MatchScope = {
 			seasonId: division.season.id,
 			bracketId: match.bracketId ?? null,
 			groupId: match.groupId ?? null,

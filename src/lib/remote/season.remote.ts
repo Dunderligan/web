@@ -113,6 +113,11 @@ export const getDivisionsBySeason = query(
 					orderBy: {
 						name: 'asc'
 					}
+				},
+				brackets: {
+					orderBy: {
+						name: 'asc'
+					}
 				}
 			}
 		});

@@ -15,13 +15,7 @@ export const load = async ({ params }) => {
 					groups: {
 						columns: {},
 						with: {
-							rosters: {
-								columns: {
-									id: true,
-									name: true,
-									slug: true
-								}
-							}
+							rosters: entityQuery
 						}
 					}
 				}

@@ -16,7 +16,6 @@
 	import GenerateBracketDialog from '#lib/components/admin/GenerateBracketDialog.svelte';
 	import AdminLinkList from '#lib/components/admin/AdminLinkList.svelte';
 	import { isAdmin } from '#lib/auth-role.js';
-	import { createPickBanConfig } from '#lib/remote/pick-ban-admin.remote.ts';
 
 	const { data } = $props();
 
@@ -42,8 +41,6 @@
 	let createGroupOpen = $state(false);
 	let newGroupName = $state('');
 
-	let createPickBanConfigOpen = $state(false);
-
 	let createBracketOpen = $state(false);
 
 	async function submitDelete() {
@@ -65,15 +62,6 @@
 		});
 
 		await goto(resolve(`admin/grupp/${group.id}`));
-	}
-
-	async function submitNewPickBanConfig() {
-		const { config } = await createPickBanConfig({
-			divisionId: division.id,
-			round: null
-		});
-
-		await goto(resolve(`admin/pick-ban/${config.id}`));
 	}
 
 	async function save() {
@@ -110,16 +98,6 @@
 		linkHref={(bracket) => `/admin/bracket/${bracket.id}`}
 		emptyText="Denna division har inga brackets."
 		oncreateclick={() => (createBracketOpen = true)}
-	/>
-</AdminCard>
-
-<AdminCard title="Pick-ban">
-	<AdminLinkList
-		items={division.pickBanConfigs}
-		linkLabel={(config) => `Gruppspelsrunda ${config.round}`}
-		linkHref={(config) => `/admin/pick-ban/${config.id}`}
-		emptyText="Denna division har inga pick-ban-konfigurationer."
-		oncreateclick={() => (createPickBanConfigOpen = true)}
 	/>
 </AdminCard>
 
@@ -160,17 +138,6 @@
 	<Label label="Namn">
 		<InputField bind:value={newGroupName} placeholder="T.ex. Grupp A..." />
 	</Label>
-</CreateDialog>
-
-<CreateDialog
-	title="Skapa pick-ban konfiguration"
-	bind:open={createPickBanConfigOpen}
-	oncreate={submitNewPickBanConfig}
-	onclose={() => {
-		// newGroupName = '';
-	}}
->
-	hej
 </CreateDialog>
 
 <GenerateBracketDialog

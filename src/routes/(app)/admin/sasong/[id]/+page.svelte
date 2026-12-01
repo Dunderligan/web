@@ -112,6 +112,12 @@
 		{/if}
 	</AdminCard>
 
+	<AdminCard title="Pick-ban">
+		<AdminLink href="/admin/pick-ban/sasong/{season.id}" rounded
+			>Hantera pick-ban-konfigurationer</AdminLink
+		>
+	</AdminCard>
+
 	<AdminCard title="Inställningar">
 		<div class="space-y-2">
 			<Label label="Namn">
