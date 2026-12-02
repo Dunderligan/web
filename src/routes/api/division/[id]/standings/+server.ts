@@ -1,5 +1,4 @@
 import { db } from '#lib/server/db.ts';
-import { fullGroupQuery } from '#lib/server/db/helpers.ts';
 import { generateDivisionStandings } from '#lib/server/standings.ts';
 import { error } from '@sveltejs/kit';
 
