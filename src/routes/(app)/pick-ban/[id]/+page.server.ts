@@ -7,7 +7,7 @@ import {
 } from '#lib/server/db/helpers.js';
 import overwatch from '#lib/server/overwatch.js';
 import presenceStore from '#lib/server/pick-ban/presence.js';
-import type { GameProfileEntryWithDate, Member } from '#lib/types.js';
+import type { Member, MemberWithProfile } from '#lib/types.js';
 import { error } from '@sveltejs/kit';
 
 const roomRosterQuery = {
@@ -81,7 +81,7 @@ export const load = async ({ params }) => {
 
 async function resolveMemberProfiles(
 	members: (Member & { player: { overwatchProfileSlug: string | null } })[]
-): Promise<{ member: Member; profile: GameProfileEntryWithDate }[]> {
+): Promise<MemberWithProfile[]> {
 	const resolvedMembers = Promise.all(
 		members.map(async (member) => {
 			const profile = await overwatch.getProfile(
@@ -89,7 +89,7 @@ async function resolveMemberProfiles(
 				member.player.overwatchProfileSlug
 			);
 
-			return { member, profile };
+			return { ...member, profile };
 		})
 	);
 

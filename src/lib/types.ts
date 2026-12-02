@@ -173,8 +173,7 @@ export type Member = {
 	};
 };
 
-export type MemberWithProfile = {
-	member: Member;
+export type MemberWithProfile = Member & {
 	profile: GameProfileEntryWithDate;
 };
 

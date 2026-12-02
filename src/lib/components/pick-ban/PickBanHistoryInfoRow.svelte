@@ -67,7 +67,7 @@
 			{#if member}
 				{@const avatarUrl =
 					member.profile.status === 'found' ? member.profile.profile.avatarUrl : null}
-				{@const battletag = member.member.player.battletag}
+				{@const battletag = member.player.battletag}
 				{@const href = resolve(`spelare/${battletag.replace('#', '-')}`)}
 
 				{#if avatarUrl}

@@ -23,6 +23,7 @@ import {
 	subscribeToRoom
 } from '#lib/remote/pick-ban.remote.ts';
 import { isClosed } from '#lib/pick-ban/util.ts';
+import { isPlayerRole } from '#lib/util.ts';
 
 const { get, set } = defineContext<PickBanContext>('$_pick_ban_state');
 
@@ -84,7 +85,7 @@ export class PickBanContext {
 	userIsParticipant = $derived.by(() => this.#userInfo !== null);
 	userSlot = $derived.by(() => this.#userInfo?.slot ?? null);
 	userMember = $derived.by(() => this.#userInfo?.member ?? null);
-	userIsCaptain = $derived.by(() => this.userMember?.member.isCaptain ?? false);
+	userIsCaptain = $derived.by(() => this.userMember?.isCaptain ?? false);
 
 	userTeamReady = $derived.by(() => {
 		const slot = this.userSlot;
@@ -263,16 +264,39 @@ export class PickBanContext {
 	findMemberByBattletag(battletag: string): { slot: MatchSlot; member: MemberWithProfile } | null {
 		const key = battletag.toLowerCase();
 
+		let a: MemberWithProfile | null = null;
+		let b: MemberWithProfile | null = null;
+
 		for (const member of this.teamAMembers) {
-			if (member.member.player.battletag.toLowerCase() === key) {
-				return { slot: MatchSlot.A, member };
+			if (member.player.battletag.toLowerCase() === key) {
+				a = member;
+				break;
 			}
 		}
 		for (const member of this.teamBMembers) {
-			if (member.member.player.battletag.toLowerCase() === key) {
-				return { slot: MatchSlot.B, member };
+			if (member.player.battletag.toLowerCase() === key) {
+				b = member;
 			}
 		}
+
+		if (a && b) {
+			// prefer player roles over organization roles
+			const aIsPlayer = isPlayerRole(a.role);
+			const bIsPlayer = isPlayerRole(b.role);
+
+			if (aIsPlayer && !bIsPlayer) {
+				return { slot: MatchSlot.A, member: a };
+			} else if (!aIsPlayer && bIsPlayer) {
+				return { slot: MatchSlot.B, member: b };
+			}
+
+			console.warn('User is a player on both teams!');
+		} else if (a) {
+			return { slot: MatchSlot.A, member: a };
+		} else if (b) {
+			return { slot: MatchSlot.B, member: b };
+		}
+
 		return null;
 	}
 }

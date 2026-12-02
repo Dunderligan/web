@@ -24,7 +24,7 @@
 </script>
 
 <div class={[classProp, 'space-y-1']}>
-	{#each members as { member, profile } (member.player.id)}
+	{#each members as { profile, ...member } (member.player.id)}
 		{@const battletag = member.player.battletag}
 		{@const href = resolve(`spelare/${battletag.replace('#', '-')}`)}
 
