@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "d9780eeb-a0dc-43a5-b219-15aa9dfbf447",
+  "id": "bff64759-26e1-4001-ab66-ce82398c12ab",
   "prevIds": [
     "a52c4aca-92a6-4aa5-b865-8c75fa81c22d"
   ],
@@ -202,6 +202,12 @@
     {
       "isRlsEnabled": false,
       "name": "user",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "applied_pick_ban_config",
       "entityType": "tables",
       "schema": "public"
     },
@@ -567,6 +573,71 @@
       "name": "id",
       "entityType": "columns",
       "schema": "public",
+      "table": "applied_pick_ban_config"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "pick_ban_config_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "applied_pick_ban_config"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "bracket_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "applied_pick_ban_config"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "group_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "applied_pick_ban_config"
+    },
+    {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "round",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "applied_pick_ban_config"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "public",
       "table": "gamemode"
     },
     {
@@ -689,38 +760,38 @@
     {
       "type": "uuid",
       "typeSchema": null,
-      "notNull": false,
+      "notNull": true,
       "dimensions": 0,
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "division_id",
+      "name": "season_id",
       "entityType": "columns",
       "schema": "public",
       "table": "pick_ban_config"
     },
     {
-      "type": "uuid",
+      "type": "text",
       "typeSchema": null,
-      "notNull": false,
+      "notNull": true,
       "dimensions": 0,
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "bracket_id",
+      "name": "name",
       "entityType": "columns",
       "schema": "public",
       "table": "pick_ban_config"
     },
     {
-      "type": "integer",
+      "type": "boolean",
       "typeSchema": null,
-      "notNull": false,
+      "notNull": true,
       "dimensions": 0,
-      "default": null,
+      "default": "false",
       "generated": null,
       "identity": null,
-      "name": "round",
+      "name": "is_global",
       "entityType": "columns",
       "schema": "public",
       "table": "pick_ban_config"
@@ -2913,6 +2984,27 @@
       "nameExplicit": true,
       "columns": [
         {
+          "value": "pick_ban_config_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "applied_pick_ban_config_config_id_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "applied_pick_ban_config"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
           "value": "gamemode_id",
           "isExpression": false,
           "asc": true,
@@ -2929,6 +3021,27 @@
       "entityType": "indexes",
       "schema": "public",
       "table": "map"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "season_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": true,
+      "where": "\"is_global\"",
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "pick_ban_config_season_global_key",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "pick_ban_config"
     },
     {
       "nameExplicit": true,
@@ -2988,7 +3101,7 @@
       "with": "",
       "method": "btree",
       "concurrently": false,
-      "name": "room_state_idx",
+      "name": "room_status_idx",
       "entityType": "indexes",
       "schema": "public",
       "table": "room"
@@ -3258,6 +3371,57 @@
     {
       "nameExplicit": false,
       "columns": [
+        "pick_ban_config_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "pick_ban_config",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "applied_pick_ban_config_A7eLE61pOFv0_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "applied_pick_ban_config"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "bracket_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "bracket",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "applied_pick_ban_config_bracket_id_bracket_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "applied_pick_ban_config"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "group_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "group",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "applied_pick_ban_config_group_id_group_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "applied_pick_ban_config"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
         "gamemode_id"
       ],
       "schemaTo": "public",
@@ -3275,33 +3439,16 @@
     {
       "nameExplicit": false,
       "columns": [
-        "division_id"
+        "season_id"
       ],
       "schemaTo": "public",
-      "tableTo": "division",
+      "tableTo": "season",
       "columnsTo": [
         "id"
       ],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
-      "name": "pick_ban_config_division_id_division_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "pick_ban_config"
-    },
-    {
-      "nameExplicit": false,
-      "columns": [
-        "bracket_id"
-      ],
-      "schemaTo": "public",
-      "tableTo": "bracket",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "pick_ban_config_bracket_id_bracket_id_fkey",
+      "name": "pick_ban_config_season_id_season_id_fkey",
       "entityType": "fks",
       "schema": "public",
       "table": "pick_ban_config"
@@ -4037,6 +4184,16 @@
         "id"
       ],
       "nameExplicit": false,
+      "name": "applied_pick_ban_config_pkey",
+      "schema": "public",
+      "table": "applied_pick_ban_config",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
       "name": "gamemode_pkey",
       "schema": "public",
       "table": "gamemode",
@@ -4277,12 +4434,24 @@
     {
       "nameExplicit": true,
       "columns": [
-        "division_id",
         "bracket_id",
+        "group_id",
         "round"
       ],
       "nullsNotDistinct": true,
-      "name": "pick_ban_config_scope_key",
+      "name": "applied_pick_ban_config_scope_key",
+      "entityType": "uniques",
+      "schema": "public",
+      "table": "applied_pick_ban_config"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        "season_id",
+        "name"
+      ],
+      "nullsNotDistinct": false,
+      "name": "pick_ban_config_season_name_key",
       "entityType": "uniques",
       "schema": "public",
       "table": "pick_ban_config"
@@ -4506,6 +4675,20 @@
       "entityType": "uniques"
     },
     {
+      "value": "((not \"bracket_id\" is not null or not \"group_id\" is not null) and (\"bracket_id\" is not null or \"group_id\" is not null))",
+      "name": "applied_pick_ban_config_scope",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "applied_pick_ban_config"
+    },
+    {
+      "value": "\"round\" is null or (\"round\" >= 0 and \"bracket_id\" is not null)",
+      "name": "applied_pick_ban_config_round",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "applied_pick_ban_config"
+    },
+    {
       "value": "\"map_count\" is null or \"map_count\" >= 1",
       "name": "pick_ban_config_map_count",
       "entityType": "checks",
@@ -4515,13 +4698,6 @@
     {
       "value": "\"decision_timeout_seconds\" is null or \"decision_timeout_seconds\" >= 1",
       "name": "pick_ban_config_timeout",
-      "entityType": "checks",
-      "schema": "public",
-      "table": "pick_ban_config"
-    },
-    {
-      "value": "\"round\" is null or \"round\" >= 0",
-      "name": "pick_ban_config_round",
       "entityType": "checks",
       "schema": "public",
       "table": "pick_ban_config"

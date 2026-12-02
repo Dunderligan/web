@@ -5,6 +5,17 @@ CREATE TYPE "room_close_reason" AS ENUM('finished', 'cancelled');--> statement-b
 CREATE TYPE "room_map_report_state" AS ENUM('pending', 'agreed', 'disputed', 'resolved');--> statement-breakpoint
 CREATE TYPE "room_status" AS ENUM('open', 'in_progress', 'finished', 'cancelled');--> statement-breakpoint
 CREATE TYPE "win_condition" AS ENUM('first_to', 'fixed_maps');--> statement-breakpoint
+CREATE TABLE "applied_pick_ban_config" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+	"pick_ban_config_id" uuid NOT NULL,
+	"bracket_id" uuid,
+	"group_id" uuid,
+	"round" integer,
+	CONSTRAINT "applied_pick_ban_config_scope_key" UNIQUE NULLS NOT DISTINCT("bracket_id","group_id","round"),
+	CONSTRAINT "applied_pick_ban_config_scope" CHECK (((not "bracket_id" is not null or not "group_id" is not null) and ("bracket_id" is not null or "group_id" is not null))),
+	CONSTRAINT "applied_pick_ban_config_round" CHECK ("round" is null or ("round" >= 0 and "bracket_id" is not null))
+);
+--> statement-breakpoint
 CREATE TABLE "gamemode" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
 	"name" text NOT NULL,
@@ -22,9 +33,9 @@ CREATE TABLE "map" (
 --> statement-breakpoint
 CREATE TABLE "pick_ban_config" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-	"division_id" uuid,
-	"bracket_id" uuid,
-	"round" integer,
+	"season_id" uuid NOT NULL,
+	"name" text NOT NULL,
+	"is_global" boolean DEFAULT false NOT NULL,
 	"enabled" boolean,
 	"decision_timeout_seconds" integer,
 	"allow_concede_first_ban" boolean,
@@ -39,10 +50,9 @@ CREATE TABLE "pick_ban_config" (
 	"first_gamemode_id" uuid,
 	"restrict_used_gamemodes" boolean,
 	"fixed_map_ids" uuid[],
-	CONSTRAINT "pick_ban_config_scope_key" UNIQUE NULLS NOT DISTINCT("division_id","bracket_id","round"),
+	CONSTRAINT "pick_ban_config_season_name_key" UNIQUE("season_id","name"),
 	CONSTRAINT "pick_ban_config_map_count" CHECK ("map_count" is null or "map_count" >= 1),
-	CONSTRAINT "pick_ban_config_timeout" CHECK ("decision_timeout_seconds" is null or "decision_timeout_seconds" >= 1),
-	CONSTRAINT "pick_ban_config_round" CHECK ("round" is null or "round" >= 0)
+	CONSTRAINT "pick_ban_config_timeout" CHECK ("decision_timeout_seconds" is null or "decision_timeout_seconds" >= 1)
 );
 --> statement-breakpoint
 CREATE TABLE "room" (
@@ -103,17 +113,21 @@ CREATE TABLE "room_report" (
 	CONSTRAINT "room_report_map_slot_key" UNIQUE("room_map_id","slot")
 );
 --> statement-breakpoint
+CREATE INDEX "applied_pick_ban_config_config_id_idx" ON "applied_pick_ban_config" ("pick_ban_config_id");--> statement-breakpoint
 CREATE INDEX "map_gamemode_id_idx" ON "map" ("gamemode_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "pick_ban_config_season_global_key" ON "pick_ban_config" ("season_id") WHERE "is_global";--> statement-breakpoint
 CREATE UNIQUE INDEX "room_one_active_per_match_idx" ON "room" ("match_id") WHERE "status" in ('open', 'in_progress');--> statement-breakpoint
 CREATE INDEX "room_next_deadline_at_idx" ON "room" ("next_deadline_at");--> statement-breakpoint
-CREATE INDEX "room_state_idx" ON "room" ("status");--> statement-breakpoint
+CREATE INDEX "room_status_idx" ON "room" ("status");--> statement-breakpoint
 CREATE INDEX "room_decision_room_map_id_idx" ON "room_decision" ("room_map_id");--> statement-breakpoint
 CREATE INDEX "room_map_room_id_idx" ON "room_map" ("room_id");--> statement-breakpoint
 CREATE INDEX "room_map_map_id_idx" ON "room_map" ("map_id");--> statement-breakpoint
 CREATE INDEX "room_report_room_map_id_idx" ON "room_report" ("room_map_id");--> statement-breakpoint
+ALTER TABLE "applied_pick_ban_config" ADD CONSTRAINT "applied_pick_ban_config_A7eLE61pOFv0_fkey" FOREIGN KEY ("pick_ban_config_id") REFERENCES "pick_ban_config"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "applied_pick_ban_config" ADD CONSTRAINT "applied_pick_ban_config_bracket_id_bracket_id_fkey" FOREIGN KEY ("bracket_id") REFERENCES "bracket"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "applied_pick_ban_config" ADD CONSTRAINT "applied_pick_ban_config_group_id_group_id_fkey" FOREIGN KEY ("group_id") REFERENCES "group"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "map" ADD CONSTRAINT "map_gamemode_id_gamemode_id_fkey" FOREIGN KEY ("gamemode_id") REFERENCES "gamemode"("id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "pick_ban_config" ADD CONSTRAINT "pick_ban_config_division_id_division_id_fkey" FOREIGN KEY ("division_id") REFERENCES "division"("id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "pick_ban_config" ADD CONSTRAINT "pick_ban_config_bracket_id_bracket_id_fkey" FOREIGN KEY ("bracket_id") REFERENCES "bracket"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "pick_ban_config" ADD CONSTRAINT "pick_ban_config_season_id_season_id_fkey" FOREIGN KEY ("season_id") REFERENCES "season"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "pick_ban_config" ADD CONSTRAINT "pick_ban_config_first_gamemode_id_gamemode_id_fkey" FOREIGN KEY ("first_gamemode_id") REFERENCES "gamemode"("id") ON DELETE SET NULL;--> statement-breakpoint
 ALTER TABLE "room" ADD CONSTRAINT "room_match_id_match_id_fkey" FOREIGN KEY ("match_id") REFERENCES "match"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "room" ADD CONSTRAINT "room_created_by_id_user_id_fkey" FOREIGN KEY ("created_by_id") REFERENCES "user"("id") ON DELETE SET NULL;--> statement-breakpoint
