@@ -8,10 +8,10 @@
 	import Checkbox from '#lib/components/form/Checkbox.svelte';
 	import InputField from '#lib/components/form/InputField.svelte';
 	import Label from '#lib/components/form/Label.svelte';
-	import Chip from '#lib/components/ui/Chip.svelte';
 	import Note from '#lib/components/ui/Note.svelte';
 	import { createPickBanConfig } from '#lib/remote/pick-ban-admin.remote.ts';
 	import { SaveContext } from '#lib/state/save.svelte.ts';
+	import Icon from '#lib/components/ui/Icon.svelte';
 
 	let { data } = $props();
 
@@ -62,7 +62,7 @@
 			<span>{config.name}</span>
 
 			{#if config.isGlobal}
-				<Chip color="accent" label="Global" class="ml-3" />
+				<Icon icon="ph:globe" class="ml-2 text-lg text-gray-500" title="Global konfiguration" />
 			{/if}
 		{/snippet}
 	</AdminLinkList>

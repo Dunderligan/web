@@ -6,7 +6,6 @@ import {
 	roomStateQuery
 } from '#lib/server/db/helpers.js';
 import overwatch from '#lib/server/overwatch.js';
-import pickBanService from '#lib/server/pick-ban/index.ts';
 import presenceStore from '#lib/server/pick-ban/presence.js';
 import type { GameProfileEntryWithDate, Member } from '#lib/types.js';
 import { error } from '@sveltejs/kit';
@@ -32,6 +31,10 @@ const roomRosterQuery = {
 export const load = async ({ params }) => {
 	const roomData = await db.query.room.findFirst({
 		...roomStateQuery,
+		columns: {
+			...roomStateQuery.columns,
+			configSnapshot: true
+		},
 		where: {
 			id: params.id
 		},
@@ -52,19 +55,16 @@ export const load = async ({ params }) => {
 		throw error(404, 'Room not found');
 	}
 
-	const { match, ...roomState } = roomData;
+	const { match, configSnapshot: config, ...roomState } = roomData;
 
-	const [teamAMembers, teamBMembers, maps, heroes, gamemodes, config, presence] = await Promise.all(
-		[
-			resolveMemberProfiles(match.rosterA?.members ?? []),
-			resolveMemberProfiles(match.rosterB?.members ?? []),
-			db.query.map.findMany(),
-			db.query.hero.findMany(),
-			db.query.gamemode.findMany(),
-			pickBanService.retrieveMatchConfig(match),
-			presenceStore.list(params.id)
-		]
-	);
+	const [teamAMembers, teamBMembers, maps, heroes, gamemodes, presence] = await Promise.all([
+		resolveMemberProfiles(match.rosterA?.members ?? []),
+		resolveMemberProfiles(match.rosterB?.members ?? []),
+		db.query.map.findMany(),
+		db.query.hero.findMany(),
+		db.query.gamemode.findMany(),
+		presenceStore.list(params.id)
+	]);
 
 	return {
 		maps,

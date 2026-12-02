@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import AdminCard from '#lib/components/admin/AdminCard.svelte';
 	import Breadcrumbs from '#lib/components/admin/Breadcrumbs.svelte';
@@ -7,26 +7,25 @@
 	import Checkbox from '#lib/components/form/Checkbox.svelte';
 	import IntegerInput from '#lib/components/form/IntegerInput.svelte';
 	import Select from '#lib/components/form/Select.svelte';
-	import AllowedMapsPicker from '#lib/components/pick-ban/AllowedMapsPicker.svelte';
-	import FixedMapsEditor from '#lib/components/pick-ban/FixedMapsEditor.svelte';
 	import PickBanConfigField from '#lib/components/pick-ban/PickBanConfigField.svelte';
+	import PickBanMapsConfig from '#lib/components/pick-ban/PickBanMapsConfig.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Notice from '#lib/components/ui/Notice.svelte';
 	import { PickBanConfigError, resolveConfig, validateConfig } from '#lib/pick-ban/config.js';
-	import { PickBanMapType, WinCondition } from '#lib/pick-ban/types.js';
+	import { WinCondition } from '#lib/pick-ban/types.js';
 	import {
 		applyPickBanConfig,
 		deletePickBanConfig,
+		removeAppliedPickBanConfig,
 		updatePickBanConfig
 	} from '#lib/remote/pick-ban-admin.remote.js';
 	import { ConfirmContext } from '#lib/state/confirm.svelte.js';
 	import { SaveContext } from '#lib/state/save.svelte.js';
-	import { capitalize } from '#lib/util.js';
 	import InputField from '#lib/components/form/InputField.svelte';
 	import Label from '#lib/components/form/Label.svelte';
-	import AdminLinkList from '#lib/components/admin/AdminLinkList.svelte';
 	import CreateDialog from '#lib/components/admin/CreateDialog.svelte';
 	import GroupSelect from '#lib/components/form/GroupSelect.svelte';
+	import PickBanApplicationsTable from '#lib/components/pick-ban/PickBanApplicationsTable.svelte';
 	import { formatRound } from '#lib/match.js';
 
 	const { data } = $props();
@@ -96,10 +95,12 @@
 			pickBanConfigId: config.id,
 			bracketId: (applyTo === 'bracket' && applyToId) || null,
 			groupId: (applyTo === 'group' && applyToId) || null,
-			round: null
+			round: applyToRound ?? null
 		});
 
 		applyDialogOpen = false;
+
+		await invalidate('admin:pick-ban');
 	}
 
 	function formatWinCondition(condition: WinCondition) {
@@ -111,13 +112,18 @@
 		}
 	}
 
-	function formatMapType(type: PickBanMapType) {
-		switch (type) {
-			case PickBanMapType.FIXED:
-				return 'Fast kartordning';
-			case PickBanMapType.POOL:
-				return 'Väljs av lagen';
-		}
+	function onDeleteApplicationClick(applicationId: string) {
+		confirmCtx.confirm({
+			title: 'Ta bort tillämpning',
+			description:
+				'Är du säker på att du vill ta bort denna tillämpning? Pick-ban-konfigurationen kommer inte längre att användas för gruppen eller slutspelet.',
+			destructive: true,
+			action: async () => {
+				await removeAppliedPickBanConfig({ id: applicationId });
+
+				await invalidate('admin:pick-ban');
+			}
+		});
 	}
 </script>
 
@@ -129,6 +135,12 @@
 	]}
 />
 
+{#if config.isGlobal}
+	<Notice kind="info" class="mb-4">
+		Detta är en global konfiguration som tillämpas på samtliga matcher i säsongen.
+	</Notice>
+{/if}
+
 {#if validateError}
 	<Notice kind="error" class="mb-4">
 		<p class="font-semibold">Konfigurationen är ogiltig:</p>
@@ -137,123 +149,7 @@
 {/if}
 
 <AdminCard title="Kartor">
-	<PickBanConfigField
-		label="Kartval"
-		bind:config
-		{resolvedConfig}
-		overrideKey="mapType"
-		valueKey="mapType"
-	>
-		{#snippet children({ disabled, value })}
-			<Select
-				type="single"
-				class="grow"
-				bind:value={() => value, (v) => (config.mapType = v)}
-				{disabled}
-				items={Object.values(PickBanMapType).map((type) => ({
-					label: formatMapType(type),
-					value: type
-				}))}
-				onValueChange={saveCtx.setDirty}
-			/>
-		{/snippet}
-	</PickBanConfigField>
-
-	{#if resolvedConfig.mapType === PickBanMapType.FIXED}
-		<PickBanConfigField
-			label="Förutbestämd ordning"
-			bind:config
-			{resolvedConfig}
-			overrideKey="fixedMapIds"
-			valueKey="fixedMapIds"
-			fallbackValue={[]}
-		/>
-
-		<FixedMapsEditor bind:config {resolvedConfig} maps={data.maps} gamemodes={data.gamemodes} />
-	{:else}
-		<PickBanConfigField
-			label="Förbjud upprepade spellägen"
-			bind:config
-			{resolvedConfig}
-			overrideKey="restrictUsedGamemodes"
-			valueKey="restrictUsedGamemodes"
-		>
-			{#snippet children({ disabled, value })}
-				<Checkbox
-					bind:checked={() => value, (v) => (config.restrictUsedGamemodes = v)}
-					{disabled}
-					onCheckedChange={saveCtx.setDirty}
-				/>
-			{/snippet}
-		</PickBanConfigField>
-
-		<PickBanConfigField
-			label="Första spelläget"
-			bind:config
-			{resolvedConfig}
-			overrideKey="setFirstGamemodeId"
-			valueKey="firstGamemodeId"
-			boolOverride
-		>
-			{#snippet children({ disabled, value })}
-				<Select
-					type="single"
-					class="grow"
-					placeholder="Valfritt spelläge"
-					canClear
-					{disabled}
-					bind:value={() => value ?? undefined, (v) => (config.firstGamemodeId = v ?? null)}
-					items={Object.values(data.gamemodes)
-						.filter((gm) => gm.active)
-						.map((gm) => ({
-							label: capitalize(gm.name),
-							value: gm.id
-						}))}
-					onValueChange={saveCtx.setDirty}
-				/>
-			{/snippet}
-		</PickBanConfigField>
-
-		<PickBanConfigField
-			label="Tillåtna spellägen"
-			bind:config
-			{resolvedConfig}
-			overrideKey="setAllowedGamemodeIds"
-			valueKey="allowedGamemodeIds"
-			boolOverride
-		>
-			{#snippet children({ disabled, value })}
-				<Select
-					type="multiple"
-					class="grow"
-					placeholder="Välj spellägen..."
-					{disabled}
-					bind:value={
-						() => value ?? data.gamemodes.filter((gm) => gm.active).map((gm) => gm.id),
-						(v) => (config.allowedGamemodeIds = v ?? null)
-					}
-					items={Object.values(data.gamemodes)
-						.filter((gm) => gm.active)
-						.map((gm) => ({
-							label: capitalize(gm.name),
-							value: gm.id
-						}))}
-					onValueChange={saveCtx.setDirty}
-				/>
-			{/snippet}
-		</PickBanConfigField>
-
-		<PickBanConfigField
-			label="Tillåtna kartor"
-			bind:config
-			{resolvedConfig}
-			overrideKey="setAllowedMapIds"
-			valueKey="allowedMapIds"
-			boolOverride
-		/>
-
-		<AllowedMapsPicker bind:config {resolvedConfig} gamemodes={data.gamemodes} maps={data.maps} />
-	{/if}
+	<PickBanMapsConfig bind:config {resolvedConfig} maps={data.maps} gamemodes={data.gamemodes} />
 </AdminCard>
 
 <AdminCard title="Inställningar">
@@ -348,27 +244,12 @@
 
 {#if !config.isGlobal}
 	<AdminCard title="Tillämpningar">
-		<AdminLinkList
-			items={data.applications}
-			linkLabel={(app) => {
-				if (app.group) {
-					return `${app.group.name}, ${app.group.division.name}`;
-				} else if (app.bracket) {
-					return `${app.round ? formatRound(app.round) : ''}Slutspel ${app.bracket.name}, ${app.bracket.division.name}`;
-				} else {
-					return 'Okänd';
-				}
-			}}
-			linkHref={(app) => {
-				if (app.group) {
-					return resolve(`/admin/grupp/${app.group.id}`);
-				} else {
-					return resolve(`/admin/bracket/${app.bracket.id}`);
-				}
-			}}
-			emptyText="Denna pick-ban-konfiguration är inte tillämpad på någon grupp eller bracket."
-			oncreateclick={() => (applyDialogOpen = true)}
+		<PickBanApplicationsTable
+			applications={data.applications}
+			ondelete={onDeleteApplicationClick}
 		/>
+
+		<Button icon="ph:plus" label="Lägg till" onclick={() => (applyDialogOpen = true)} />
 	</AdminCard>
 {/if}
 

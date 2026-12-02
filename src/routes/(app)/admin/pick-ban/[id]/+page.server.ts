@@ -3,7 +3,9 @@ import { nestedBracketQuery, nestedGroupQuery } from '#lib/server/db/helpers.ts'
 import pickBanService from '#lib/server/pick-ban/index.ts';
 import { error } from '@sveltejs/kit';
 
-export const load = async ({ params }) => {
+export const load = async ({ params, depends }) => {
+	depends('admin:pick-ban');
+
 	const data = await db.query.pickBanConfig.findFirst({
 		where: {
 			id: params.id

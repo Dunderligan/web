@@ -111,7 +111,7 @@ export const applyPickBanConfig = command(
 		pickBanConfigId: z.uuid(),
 		groupId: z.uuid().nullable(),
 		bracketId: z.uuid().nullable(),
-		round: z.int().min(1).nullable()
+		round: z.int().min(0).nullable()
 	}),
 	async ({ pickBanConfigId, groupId, bracketId, round }) => {
 		await roleGuard(AuthRole.ADMIN);

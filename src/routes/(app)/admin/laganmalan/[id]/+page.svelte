@@ -310,7 +310,7 @@
 	{/snippet}
 
 	<Label label="Grupp">
-		<GroupSelect seasonId={season.id} bind:groupId={approveGroupId} />
+		<GroupSelect mode="group" seasonId={season.id} bind:selectedId={approveGroupId} />
 	</Label>
 </CreateDialog>
 

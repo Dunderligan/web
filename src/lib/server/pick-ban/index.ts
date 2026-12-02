@@ -169,7 +169,7 @@ class PickBanService {
 			this.#getScopedConfigs(scope)
 		]);
 
-		return [...scopedConfigs, ...(seasonGlobal ? [seasonGlobal] : [])];
+		return [...(seasonGlobal ? [seasonGlobal] : []), ...scopedConfigs];
 	}
 
 	async getSeasonGlobalConfig(seasonId: string): Promise<PickBanConfigRow | null> {
