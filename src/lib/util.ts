@@ -2,8 +2,6 @@ import slugify from 'slugify';
 import {
 	type FlattenedDivision,
 	type FlattenedGroup,
-	type MatchQueryParams,
-	MatchState,
 	type NestedDivision,
 	type NestedGroup,
 	Role,
@@ -178,57 +176,12 @@ export function shortenTeamName(name: string) {
 		.join('');
 }
 
-export function parseMatchQueryParams(searchParams: URLSearchParams): MatchQueryParams {
-	const stateParam = searchParams.get('state');
-	const state = stateParam ? parseMatchStateParam(stateParam) : undefined;
-
-	const pageSizeParam = searchParams.get('pageSize');
-	const pageSize = pageSizeParam ? Number(pageSizeParam) : undefined;
-
-	const isBracket = parseBooleanParam(searchParams.get('isBracket'));
-	const hasDate = parseBooleanParam(searchParams.get('hasDate'));
-
-	// default to true
-	const includeEmpty = searchParams.get('includeEmpty') === 'true';
-
-	return {
-		rosterId: searchParams.get('rosterId') ?? undefined,
-		divisionId: searchParams.get('divisionId') ?? undefined,
-		seasonId: searchParams.get('seasonId') ?? undefined,
-		page: Number(searchParams.get('page') ?? 0),
-		isBracket,
-		hasDate,
-		includeEmpty,
-		pageSize,
-		state
-	};
-}
-
-function parseBooleanParam(param: string | null): boolean | undefined {
-	if (param === null) return undefined;
-	if (param === 'true') return true;
-	if (param === 'false') return false;
-	return undefined;
-}
-
-function parseMatchStateParam(param: string): MatchState[] {
-	let invert = false;
-
-	if (param.startsWith('!')) {
-		param = param.substring(1);
-		invert = true;
+export function paramsToObject(params: URLSearchParams, arrayKeys: string[] = []) {
+	const out: Record<string, string | string[]> = {};
+	for (const key of new Set(params.keys())) {
+		out[key] = arrayKeys.includes(key) ? params.getAll(key) : params.get(key)!;
 	}
-
-	let states = param
-		.split(',')
-		.filter((str) => Object.values(MatchState).includes(str as MatchState))
-		.map((str) => str as MatchState);
-
-	if (invert) {
-		states = Object.values(MatchState).filter((state) => !states.includes(state));
-	}
-
-	return states;
+	return out;
 }
 
 export function compareRoles(a: Role, b: Role): number {

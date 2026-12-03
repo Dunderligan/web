@@ -18,12 +18,11 @@ import {
 	isOrganizationRole,
 	isPlayerRole,
 	mapEmptyToUndefined,
-	parseMatchQueryParams,
 	shortenTeamName,
 	socialMediaPlatformDomains,
 	toSlug
 } from '#lib/util.ts';
-import { MatchState, Role, SocialPlatform, SubmissionStatus } from '#lib/types.ts';
+import { Role, SocialPlatform, SubmissionStatus } from '#lib/types.ts';
 
 describe('formatSocialPlatform / socialMediaPlatformDomains', () => {
 	it('maps platforms to display names', () => {
@@ -181,56 +180,6 @@ describe('formatSubmissionStatus', () => {
 		expect(formatSubmissionStatus(SubmissionStatus.PENDING)).toBe('Väntar');
 		expect(formatSubmissionStatus(SubmissionStatus.APPROVED)).toBe('Godkänd');
 		expect(formatSubmissionStatus(SubmissionStatus.REJECTED)).toBe('Nekad');
-	});
-});
-
-describe('parseMatchQueryParams', () => {
-	it('applies defaults for empty params', () => {
-		expect(parseMatchQueryParams(new URLSearchParams())).toEqual({
-			rosterId: undefined,
-			divisionId: undefined,
-			seasonId: undefined,
-			page: 0,
-			isBracket: undefined,
-			hasDate: undefined,
-			includeEmpty: false,
-			pageSize: undefined,
-			state: undefined
-		});
-	});
-
-	it('parses states, with inversion using "!"', () => {
-		expect(parseMatchQueryParams(new URLSearchParams('state=scheduled,played')).state).toEqual([
-			MatchState.SCHEDULED,
-			MatchState.PLAYED
-		]);
-		expect(parseMatchQueryParams(new URLSearchParams('state=!scheduled,played')).state).toEqual([
-			MatchState.WALKOVER,
-			MatchState.CANCELLED
-		]);
-	});
-
-	it('drops unrecognised states', () => {
-		expect(parseMatchQueryParams(new URLSearchParams('state=bogus')).state).toEqual([]);
-	});
-
-	it('parses booleans and numbers', () => {
-		const params = parseMatchQueryParams(
-			new URLSearchParams(
-				'isBracket=true&hasDate=false&includeEmpty=true&page=2&pageSize=25&rosterId=abc'
-			)
-		);
-
-		expect(params.isBracket).toBe(true);
-		expect(params.hasDate).toBe(false);
-		expect(params.includeEmpty).toBe(true);
-		expect(params.page).toBe(2);
-		expect(params.pageSize).toBe(25);
-		expect(params.rosterId).toBe('abc');
-	});
-
-	it('ignores unrecognised boolean values', () => {
-		expect(parseMatchQueryParams(new URLSearchParams('isBracket=yes')).isBracket).toBeUndefined();
 	});
 });
 

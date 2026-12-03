@@ -1,5 +1,3 @@
-import type z from 'zod';
-import type { matchQueryParamsSchema } from './schemas';
 import type { ResolvedPathname } from '$app/types';
 import type { Select } from 'bits-ui';
 import type { ComponentProps } from 'svelte';
@@ -351,8 +349,6 @@ export type GameProfileEntry =
 	| { status: 'error'; error: string };
 
 export type GameProfileEntryWithDate = { date: string } & GameProfileEntry;
-
-export type MatchQueryParams = z.infer<typeof matchQueryParamsSchema>;
 
 export type ChipColor = 'gray' | 'yellow' | 'green' | 'accent' | 'red';
 

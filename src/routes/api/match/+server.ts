@@ -1,15 +1,14 @@
 import { AuthRole } from '#lib/auth-role.js';
 import { roleGuard } from '#lib/remote/auth.remote.js';
-import { queryMatches } from '#lib/remote/match.remote.js';
 import { matchSchema } from '#lib/schemas.js';
 import { db, schema } from '#lib/server/db.js';
-import { parseMatchQueryParams } from '#lib/util.ts';
+import { listMatches, parseMatchListParams } from '#lib/server/match-list.js';
 import { error, redirect } from '@sveltejs/kit';
 import z from 'zod';
 
-export const GET = async ({ url }) => {
-	const params = parseMatchQueryParams(url.searchParams);
-	const matches = await queryMatches(params);
+export const GET = async ({ url, locals }) => {
+	const params = parseMatchListParams(url.searchParams);
+	const matches = await listMatches(locals.user, params);
 	return Response.json(matches);
 };
 

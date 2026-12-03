@@ -256,6 +256,39 @@ export function rosterSeasonFilter(seasonId: string) {
 	};
 }
 
+export function matchContextFilter({
+	seasonId,
+	divisionId
+}: {
+	seasonId?: string;
+	divisionId?: string;
+}) {
+	return {
+		OR: [
+			{
+				group: {
+					division: {
+						id: divisionId,
+						season: {
+							id: seasonId
+						}
+					}
+				}
+			},
+			{
+				bracket: {
+					division: {
+						id: divisionId,
+						season: {
+							id: seasonId
+						}
+					}
+				}
+			}
+		]
+	};
+}
+
 export function isNull(isNull: boolean | null | undefined) {
 	if (isNull === true) {
 		return { isNull: true as const };

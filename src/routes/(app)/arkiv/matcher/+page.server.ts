@@ -1,16 +1,15 @@
-import { queryMatches } from '#lib/remote/match.remote.js';
 import { db } from '#lib/server/db.ts';
 import { entityQuery, nestedGroupQuery } from '#lib/server/db/helpers.js';
-import { parseMatchQueryParams } from '#lib/util.ts';
+import { listMatches, parseMatchListParams } from '#lib/server/match-list.ts';
 
-export const load = async ({ url }) => {
-	const params = parseMatchQueryParams(url.searchParams);
+export const load = async ({ url, locals }) => {
+	const params = parseMatchListParams(url.searchParams);
 	params.pageSize = params.pageSize ?? 10;
 
 	const roster = params.rosterId ? await fetchRoster(params.rosterId) : null;
 	const division = params.divisionId ? await fetchDivision(params.divisionId) : null;
 
-	const query = queryMatches(params);
+	const query = listMatches(locals.user, params);
 
 	return { query, params, roster, division };
 };

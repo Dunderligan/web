@@ -29,18 +29,6 @@ export const socialSchema = z.object({
 	url: z.url()
 });
 
-export const matchQueryParamsSchema = z.object({
-	rosterId: z.uuid().optional(),
-	divisionId: z.uuid().optional(),
-	seasonId: z.uuid().optional(),
-	state: z.array(z.enum(MatchState)).optional(),
-	isBracket: z.boolean().optional(),
-	hasDate: z.boolean().optional(),
-	includeEmpty: z.boolean().default(false),
-	page: z.number().min(0).default(0),
-	pageSize: z.number().min(1).optional()
-});
-
 export const memberSchema = z.object({
 	role: z.enum(Role),
 	rank: z.enum(Rank).nullable(),
@@ -66,3 +54,15 @@ export const decisionInputSchema = z.union([
 	z.object({ point: z.literal(DecisionPoint.FIRST_BAN), heroId: z.string() }),
 	z.object({ point: z.literal(DecisionPoint.SECOND_BAN), heroId: z.string() })
 ]);
+
+export const lenientList = <T extends z.ZodEnum>(item: T) =>
+	z.preprocess(
+		(v) =>
+			typeof v === 'string'
+				? v
+						.split(',')
+						.map((s) => s.trim())
+						.filter((s) => item.safeParse(s).success)
+				: [],
+		z.array(item)
+	);

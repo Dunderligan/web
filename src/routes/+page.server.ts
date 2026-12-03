@@ -1,18 +1,22 @@
-import { queryMatches } from '#lib/remote/match.remote.js';
 import { fetchTournamentState } from '#lib/server/db/tournament-state.js';
+import { listMatches } from '#lib/server/match-list.ts';
 import { MatchState } from '#lib/types.ts';
 
-export const load = async () => {
+export const load = async ({ locals }) => {
 	const [upcoming, latest, tournamentState] = await Promise.all([
-		queryMatches({
+		listMatches(locals.user, {
+			page: 0,
 			pageSize: 5,
 			state: [MatchState.SCHEDULED],
-			hasDate: true
+			hasDate: true,
+			includeEmpty: false
 		}),
-		queryMatches({
+		listMatches(locals.user, {
+			page: 0,
 			pageSize: 5,
 			state: [MatchState.PLAYED],
-			hasDate: true
+			hasDate: true,
+			includeEmpty: false
 		}),
 		fetchTournamentState()
 	]);
