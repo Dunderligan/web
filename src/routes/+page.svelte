@@ -13,14 +13,6 @@
 	import cdn from '#lib/cdn.js';
 
 	let { data } = $props();
-
-	const seasonRegistrationsOpen = $derived.by(() => {
-		if (data.tournamentState?.status !== 'registration') {
-			return null;
-		}
-
-		return data.tournamentState.season;
-	});
 </script>
 
 <Meta />
@@ -51,8 +43,8 @@
 		<Button
 			icon="ph:arrow-right"
 			class="mt-6 max-w-max shadow-lg"
-			label={seasonRegistrationsOpen ? 'Anmäl ditt lag' : 'Se ställningarna'}
-			href={seasonRegistrationsOpen ? `/anmal/${seasonRegistrationsOpen.slug}` : '/stallningar'}
+			label="Se ställningarna"
+			href="/stallningar"
 		/>
 	</div>
 </header>

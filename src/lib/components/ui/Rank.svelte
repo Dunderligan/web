@@ -47,12 +47,12 @@
 		class={[classProp, 'inline aspect-auto w-7 shrink-0']}
 	/>
 
-	<span>
-		{#if !hideLabel}
+	{#if !hideLabel}
+		<span>
 			{#if !isLegacyRank(fullRank)}
 				<span class={[collapse && 'hidden sm:inline']}>{capitalize(rank)}</span>
 			{/if}
 			<span>{getTierLabel(fullRank)}</span>
-		{/if}
-	</span>
+		</span>
+	{/if}
 </div>

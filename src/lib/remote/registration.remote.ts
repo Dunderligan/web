@@ -3,7 +3,7 @@ import { AuthRole, isAdmin } from '#lib/auth-role.ts';
 import { teamSubmissionSchema } from '#lib/schemas.ts';
 import { db, schema } from '#lib/server/db.ts';
 import { error } from '@sveltejs/kit';
-import { eq } from 'drizzle-orm';
+import { eq, type InferInsertModel } from 'drizzle-orm';
 import z from 'zod';
 import { roleGuard } from './auth.remote';
 import type { User } from '#lib/server/db/schema/auth.ts';
@@ -44,7 +44,7 @@ export const deleteRegistration = command(
 export const submitTeam = command(
 	z.object({
 		registrationId: z.uuid(),
-		logo: z.instanceof(ArrayBuffer),
+		logo: z.instanceof(ArrayBuffer).nullable(),
 		data: teamSubmissionSchema
 	}),
 	async ({ registrationId, logo, data }) => {
@@ -69,7 +69,9 @@ export const submitTeam = command(
 			})
 			.returning({ id: schema.teamSubmission.id });
 
-		await processAndUploadLogo(submission.id, logo);
+		if (logo) {
+			await processAndUploadLogo(submission.id, logo);
+		}
 
 		return { submission };
 	}
@@ -115,28 +117,25 @@ export const editTeamSubmissionData = command(
 	async ({ id, data }) => {
 		const user = await validateUserAccess(id);
 
-		await db
-			.update(schema.teamSubmission)
-			.set({
-				name: data.name,
-				data,
-				editedAt: new Date(),
-				// If the user is not an admin, request a re-review of the submission
-				status: !isAdmin(user.role) ? SubmissionStatus.PENDING : undefined
-			})
-			.where(eq(schema.teamSubmission.id, id));
+		await updateSubmission(id, user, { data, name: data.name });
 	}
 );
 
 export const editTeamSubmissionLogo = command(
 	z.object({
 		id: z.uuid(),
-		logo: z.instanceof(ArrayBuffer)
+		logo: z.instanceof(ArrayBuffer).nullable()
 	}),
 	async ({ id, logo }) => {
-		await validateUserAccess(id);
+		const user = await validateUserAccess(id);
 
-		await processAndUploadLogo(id, logo);
+		await updateSubmission(id, user);
+
+		if (logo) {
+			await processAndUploadLogo(id, logo);
+		} else {
+			await s3.deleteFile(cdn.submissionLogoKey(id));
+		}
 	}
 );
 
@@ -255,6 +254,22 @@ export const exportTeamSubmissionCsv = query(
 		};
 	}
 );
+
+async function updateSubmission(
+	id: string,
+	user: User,
+	extra: Partial<InferInsertModel<typeof schema.teamSubmission>> = {}
+) {
+	await db
+		.update(schema.teamSubmission)
+		.set({
+			editedAt: new Date(),
+			// If the user is not an admin, request a re-review of the submission
+			status: !isAdmin(user.role) ? SubmissionStatus.PENDING : undefined,
+			...extra
+		})
+		.where(eq(schema.teamSubmission.id, id));
+}
 
 async function applyReview(
 	submissionId: string,
