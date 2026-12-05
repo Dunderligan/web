@@ -411,6 +411,10 @@ class PickBanService {
 
 	async resolveResult(roomId: string, adminId: string, outcome: MapOutcome): Promise<void> {
 		await this.mutateRoom(roomId, async (context, tx) => {
+			if (context.state.status !== RoomStatus.IN_PROGRESS) {
+				throw error(400, `Room is not in progress.`);
+			}
+
 			const result = resolveResult({
 				adminId: adminId,
 				config: context.config,
@@ -526,10 +530,21 @@ class PickBanService {
 		roomId: string,
 		mutate: (context: RoomServerContext) => Promise<void>
 	): Promise<void> {
+		// Serialize concurrent mutations on the same room so each transaction reads committed state.
+		const [locked] = await tx
+			.select({ id: schema.room.id })
+			.from(schema.room)
+			.where(eq(schema.room.id, roomId))
+			.for('update');
+
+		if (!locked) {
+			throw error(404, `Room ${roomId} not found`);
+		}
+
 		const context = await this.#retrieveRoomContext(tx, roomId);
 
 		// make a deep copy of the state
-		const prevState = JSON.parse(JSON.stringify(context.state)) as RoomState;
+		const prevState = structuredClone(context.state);
 
 		await mutate(context);
 
@@ -547,7 +562,15 @@ class PickBanService {
 		const { id: roomId, maps: newMaps, ...newRoom } = newState;
 		const { maps: prevMaps } = prevState;
 
-		await tx.update(schema.room).set(newRoom).where(eq(schema.room.id, roomId));
+		const [updatedRoom] = await tx
+			.update(schema.room)
+			.set(newRoom)
+			.where(and(eq(schema.room.id, roomId), eq(schema.room.version, prevState.version)))
+			.returning({ id: schema.room.id });
+
+		if (!updatedRoom) {
+			throw error(409, 'Room state changed concurrently.');
+		}
 
 		for (const newMap of newMaps) {
 			const { reports, decisions, ...newMapData } = newMap;

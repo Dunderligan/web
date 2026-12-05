@@ -102,7 +102,8 @@ class PickBanSweeper {
 
 		const rooms = await db.query.room.findMany({
 			columns: {
-				id: true
+				id: true,
+				version: true
 			},
 			where: {
 				status: RoomStatus.IN_PROGRESS,
@@ -114,18 +115,24 @@ class PickBanSweeper {
 
 		for (const room of rooms) {
 			try {
-				await this.applyDeadlineDecision(room.id);
+				await this.applyDeadlineDecision(room.id, room.version);
 			} catch (error) {
 				console.error(`Error applying deadline decision for room ${room.id}:`, error);
 			}
 		}
 	}
 
-	private async applyDeadlineDecision(roomId: string) {
+	private async applyDeadlineDecision(roomId: string, version: number) {
 		await pickBanService.applyDecision(
 			roomId,
 			{ type: 'automatic' },
 			({ catalog, config, state }) => {
+				if (state.version !== version) {
+					throw new Error(
+						`Room ${roomId} has changed since the deadline was reached. Current version: ${state.version}, expected version: ${version}`
+					);
+				}
+
 				const fallback = fallbackDecision({
 					catalog,
 					config,

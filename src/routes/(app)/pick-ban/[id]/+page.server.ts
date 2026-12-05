@@ -5,6 +5,7 @@ import {
 	matchRosterQuery,
 	roomStateQuery
 } from '#lib/server/db/helpers.js';
+import { hiddenMatchFilter } from '#lib/server/db/hidden.js';
 import overwatch from '#lib/server/overwatch.js';
 import presenceStore from '#lib/server/pick-ban/presence.js';
 import type { Member, MemberWithProfile } from '#lib/types.js';
@@ -28,7 +29,7 @@ const roomRosterQuery = {
 	}
 } as const;
 
-export const load = async ({ params }) => {
+export const load = async ({ params, locals }) => {
 	const roomData = await db.query.room.findFirst({
 		...roomStateQuery,
 		columns: {
@@ -36,7 +37,8 @@ export const load = async ({ params }) => {
 			configSnapshot: true
 		},
 		where: {
-			id: params.id
+			id: params.id,
+			match: hiddenMatchFilter(locals.user)
 		},
 		with: {
 			...roomStateQuery.with,

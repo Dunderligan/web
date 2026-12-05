@@ -3,7 +3,7 @@ import { db, schema } from '#lib/server/db.ts';
 import z from 'zod';
 import { roleGuard } from './auth.remote';
 import { AuthRole } from '#lib/auth-role.ts';
-import { normalizeValues, PickBanMapType, WinCondition } from '#lib/pick-ban/index.ts';
+import { MapOutcome, normalizeValues, PickBanMapType, WinCondition } from '#lib/pick-ban/index.ts';
 import { eq } from 'drizzle-orm';
 import pickBanService from '#lib/server/pick-ban/index.ts';
 import { error } from '@sveltejs/kit';
@@ -162,6 +162,18 @@ export const createRoom = command(
 		const roomId = await pickBanService.createRoom(match, user.id);
 
 		return { roomId };
+	}
+);
+
+export const resolveResult = command(
+	z.object({
+		roomId: z.uuid(),
+		outcome: z.enum(MapOutcome)
+	}),
+	async ({ roomId, outcome }) => {
+		const user = await roleGuard(AuthRole.ADMIN);
+
+		await pickBanService.resolveResult(roomId, user.id, outcome);
 	}
 );
 

@@ -1,7 +1,5 @@
 import { command, getRequestEvent, query } from '$app/server';
 import z from 'zod';
-import { roleGuard } from './auth.remote';
-import { AuthRole } from '#lib/auth-role.ts';
 import pickBanService, { type RoomParticipant } from '#lib/server/pick-ban/index.ts';
 import { getRoomSnapshot, publishRoom } from '#lib/server/pick-ban/room-snapshot.ts';
 import { error } from '@sveltejs/kit';
@@ -138,18 +136,6 @@ export const submitReport = command(
 		const { user, participant } = await requireActingCaptain(roomId);
 
 		await pickBanService.submitReport(roomId, user.id, participant.slot, outcome);
-	}
-);
-
-export const resolveResult = command(
-	z.object({
-		roomId: z.uuid(),
-		outcome: z.enum(MapOutcome)
-	}),
-	async ({ roomId, outcome }) => {
-		const user = await roleGuard(AuthRole.ADMIN);
-
-		await pickBanService.resolveResult(roomId, user.id, outcome);
 	}
 );
 
