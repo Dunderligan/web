@@ -10,7 +10,7 @@ import {
 	BracketFormat,
 	BracketSide,
 	MatchState,
-	type ResolvedMatchWithSeeds,
+	type MatchWithSeeds,
 	type UnresolvedMatchWithOrder
 } from '#lib/types.ts';
 
@@ -21,7 +21,7 @@ function makeRosters(count: number) {
 	return Array.from({ length: count }, (_, i) => ({ id: `r${i + 1}` }));
 }
 
-function resolveMatches(matches: UnresolvedMatchWithOrder[]): ResolvedMatchWithSeeds[] {
+function resolveMatches(matches: UnresolvedMatchWithOrder[]): MatchWithSeeds[] {
 	const rosters = new Map<string, { id: string; name: string; slug: string; seed: number }>();
 
 	for (const match of matches) {
@@ -39,11 +39,7 @@ function resolveMatches(matches: UnresolvedMatchWithOrder[]): ResolvedMatchWithS
 	}));
 }
 
-function create(
-	rosterCount: number,
-	roundCount: number,
-	format: BracketFormat
-): ResolvedMatchWithSeeds[] {
+function create(rosterCount: number, roundCount: number, format: BracketFormat): MatchWithSeeds[] {
 	const matches = createBracket(makeRosters(rosterCount), [], roundCount, {
 		avoidPreviousMatchups: false,
 		format

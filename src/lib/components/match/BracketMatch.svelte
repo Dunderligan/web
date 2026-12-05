@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { MatchState, MatchSlot, type ResolvedMatchWithSeeds } from '#lib/types.ts';
+	import { MatchState, MatchSlot, type MatchWithSeeds } from '#lib/types.ts';
 	import RosterLogo from '../ui/RosterLogo.svelte';
 	import {
 		matchRoster,
@@ -7,21 +7,21 @@
 		matchScore,
 		matchNote,
 		hasMatchScore,
-		resolvedMatchToLogical
+		matchToLogical
 	} from '#lib/match.ts';
 	import MatchInfoRow from './MatchInfoRow.svelte';
 	import Note from '../ui/Note.svelte';
 	import { resolve } from '$app/paths';
 
 	type Props = {
-		match: ResolvedMatchWithSeeds;
+		match: MatchWithSeeds;
 		seasonSlug: string;
 		hoveredRosterId?: string | null;
 	};
 
 	let { match, seasonSlug, hoveredRosterId = $bindable(null) }: Props = $props();
 
-	const logicalMatch = $derived(resolvedMatchToLogical(match));
+	const logicalMatch = $derived(matchToLogical(match));
 	const showScore = $derived(hasMatchScore(logicalMatch));
 </script>
 

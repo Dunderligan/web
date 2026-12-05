@@ -8,13 +8,13 @@
 		MATCH_WIDTH,
 		orderEdgesForPainting
 	} from '#lib/bracket/layout.ts';
-	import type { BracketFormat, ResolvedMatchWithSeeds } from '#lib/types.ts';
+	import type { BracketFormat, MatchWithSeeds } from '#lib/types.ts';
 	import type { ClassValue } from 'svelte/elements';
 	import BracketMatch from './BracketMatch.svelte';
 
 	type Props = {
 		class?: ClassValue;
-		matches: ResolvedMatchWithSeeds[];
+		matches: MatchWithSeeds[];
 		seasonSlug: string;
 		format: BracketFormat;
 	};

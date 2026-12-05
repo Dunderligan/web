@@ -1,13 +1,13 @@
 import {
 	type LogicalMatch,
-	type ResolvedMatch,
+	type Match,
 	type MatchWithoutRosters,
 	MatchState,
 	MatchSlot,
 	type Placement,
 	type UnresolvedMatch,
 	type NestedDivision,
-	type ResolvedMatchWithContext
+	type MatchWithContext
 } from './types';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -136,9 +136,9 @@ export function createGroupMatch(groupId: string): Required<{ groupId: string } 
 }
 
 /**
- * Converts a ResolvedMatch to a LogicalMatch by flatting the roster objects to their IDs.
+ * Converts a Match to a LogicalMatch by flatting the roster objects to their IDs.
  */
-export function resolvedMatchToLogical(match: ResolvedMatch): LogicalMatch {
+export function matchToLogical(match: Match): LogicalMatch {
 	return {
 		rosterAId: match.rosterA?.id ?? null,
 		rosterBId: match.rosterB?.id ?? null,
@@ -191,7 +191,7 @@ export function getRosterPlacement(
 }
 
 export function matchDivision<S, D, G, B>(
-	match: ResolvedMatchWithContext<S, D, G, B>
+	match: MatchWithContext<S, D, G, B>
 ): NestedDivision<S, D> | null {
 	if (match.group) return match.group.division;
 	if (match.bracket) return match.bracket.division;

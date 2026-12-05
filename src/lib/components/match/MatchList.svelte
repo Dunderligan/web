@@ -5,7 +5,7 @@
 	import Button from '../ui/Button.svelte';
 	import { page } from '$app/state';
 	import type { ClassValue } from 'svelte/elements';
-	import type { ResolvedMatchWithContextSummary } from '#lib/types.ts';
+	import type { MatchWithContextSummary } from '#lib/types.ts';
 	import type { ComponentProps } from 'svelte';
 
 	type Props = {
@@ -13,7 +13,7 @@
 		title?: string;
 		class?: ClassValue;
 		matchArchiveParams?: string;
-		matches: ResolvedMatchWithContextSummary[];
+		matches: MatchWithContextSummary[];
 	} & Omit<ComponentProps<typeof Match>, 'match'>;
 
 	let {

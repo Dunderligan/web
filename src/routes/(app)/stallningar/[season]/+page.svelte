@@ -12,7 +12,7 @@
 		UnresolvedMatch,
 		Roster,
 		TabItem,
-		ResolvedMatchWithSeedsAndContextSummary
+		MatchWithSeedsAndContextSummary
 	} from '#lib/types.ts';
 	import SeasonStateChip from '#lib/components/ui/SeasonStateChip.svelte';
 	import MatchList from '#lib/components/match/MatchList.svelte';
@@ -132,7 +132,7 @@
 		return { ...roster, seed: -1 };
 	}
 
-	function resolveMatch(match: UnresolvedMatch): ResolvedMatchWithSeedsAndContextSummary {
+	function resolveMatch(match: UnresolvedMatch): MatchWithSeedsAndContextSummary {
 		return {
 			rosterA: resolveRoster(match.rosterAId),
 			rosterB: resolveRoster(match.rosterBId),

@@ -25,7 +25,7 @@
 	import {
 		type Member,
 		type Placement as PlacementType,
-		type ResolvedMatchWithContextSummary,
+		type MatchWithContextSummary,
 		type RosterWithGroupSummary
 	} from '#lib/types.js';
 	import { compareNullable, flattenGroup, formatDateTime, isOrganizationRole } from '#lib/util.ts';
@@ -39,7 +39,7 @@
 	type AchievementRow = {
 		roster: RosterWithGroupSummary;
 		placement: PlacementType | null;
-		finalMatch: ResolvedMatchWithContextSummary | null;
+		finalMatch: MatchWithContextSummary | null;
 	};
 
 	let { data } = $props();

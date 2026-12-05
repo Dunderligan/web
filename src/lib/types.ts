@@ -249,27 +249,27 @@ export type UnresolvedMatchWithOrder = UnresolvedMatch & {
 /**
  * A full match with resolved roster objects.
  */
-export type ResolvedMatch = MatchWithoutRosters & {
+export type Match = MatchWithoutRosters & {
 	rosterA: MatchRoster | null;
 	rosterB: MatchRoster | null;
 };
 
-export type ResolvedMatchWithSeeds = MatchWithoutRosters & {
+export type MatchWithSeeds = MatchWithoutRosters & {
 	rosterA: MatchRosterWithSeed | null;
 	rosterB: MatchRosterWithSeed | null;
 };
 
-export type ResolvedMatchWithSeedsAndContext<S, D, G, B> = ResolvedMatchWithSeeds & {
+export type MatchWithSeedsAndContext<S, D, G, B> = MatchWithSeeds & {
 	group: NestedGroup<S, D, G> | null;
 	bracket: NestedBracket<S, D, B> | null;
 };
-export type ResolvedMatchWithSeedsAndContextSummary = ResolvedMatchWithSeedsAndContext<
+export type MatchWithSeedsAndContextSummary = MatchWithSeedsAndContext<
 	SeasonSummary,
 	DivisionSummary,
 	GroupSummary,
 	BracketSummary
 >;
-export type ResolvedMatchWithSeedsAndFullContext = ResolvedMatchWithSeedsAndContext<
+export type MatchWithSeedsAndFullContext = MatchWithSeedsAndContext<
 	Season,
 	Division,
 	Group,
@@ -291,22 +291,17 @@ export type MatchRosterWithSeed = MatchRoster & {
  *
  * Exactly one of group or bracket should be present, depending on the match type.
  */
-export type ResolvedMatchWithContext<S, D, G, B> = ResolvedMatch & {
+export type MatchWithContext<S, D, G, B> = Match & {
 	group: NestedGroup<S, D, G> | null;
 	bracket: NestedBracket<S, D, B> | null;
 };
-export type ResolvedMatchWithContextSummary = ResolvedMatchWithContext<
+export type MatchWithContextSummary = MatchWithContext<
 	SeasonSummary,
 	DivisionSummary,
 	GroupSummary,
 	BracketSummary
 >;
-export type ResolvedMatchWithFullContext = ResolvedMatchWithContext<
-	Season,
-	Division,
-	Group,
-	Bracket
->;
+export type MatchWithFullContext = MatchWithContext<Season, Division, Group, Bracket>;
 
 /**
  * A subset of the full match type used for logical operations,
@@ -448,5 +443,5 @@ export type KeysWithType<Obj, V> = {
 export type ListedRoom = {
 	id: string;
 	status: RoomStatus;
-	match: ResolvedMatchWithContextSummary;
+	match: MatchWithContextSummary;
 };

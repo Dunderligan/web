@@ -6,9 +6,9 @@
 		flipSlot,
 		matchScore,
 		matchNote,
-		resolvedMatchToLogical
+		matchToLogical
 	} from '#lib/match.ts';
-	import { MatchSlot, MatchState, type ResolvedMatchWithContextSummary } from '#lib/types.ts';
+	import { MatchSlot, MatchState, type MatchWithContextSummary } from '#lib/types.ts';
 	import Icon from '../ui/Icon.svelte';
 	import RosterLogo from '../ui/RosterLogo.svelte';
 	import MatchInfoRow from './MatchInfoRow.svelte';
@@ -20,7 +20,7 @@
 	import type { ClassValue } from 'svelte/elements';
 
 	type Props = {
-		match: ResolvedMatchWithContextSummary;
+		match: MatchWithContextSummary;
 		seasonSlug?: string;
 		mainRosterId?: string;
 		hideDivision?: boolean;
@@ -37,7 +37,7 @@
 
 	const prefs = PreferencesState.get();
 
-	const logicalMatch = $derived(resolvedMatchToLogical(match));
+	const logicalMatch = $derived(matchToLogical(match));
 	const winner = $derived(matchWinner(logicalMatch));
 
 	// always show main roster on the left

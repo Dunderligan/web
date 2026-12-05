@@ -15,14 +15,14 @@ import {
 	matchScore,
 	matchSlots,
 	matchWinner,
-	resolvedMatchToLogical
+	matchToLogical
 } from '#lib/match.ts';
 import { MatchState, MatchSlot, type MatchWithoutRosters } from '#lib/types.ts';
 import {
 	logicalMatch,
 	matchRoster as makeRoster,
 	matchWithoutRosters,
-	resolvedMatch
+	match
 } from '#lib/test/fixtures.ts';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -227,9 +227,9 @@ describe('createGroupMatch', () => {
 	});
 });
 
-describe('resolvedMatchToLogical', () => {
+describe('matchToLogical', () => {
 	it('flattens rosters to their ids', () => {
-		const resolved = resolvedMatch({
+		const resolved = match({
 			state: MatchState.PLAYED,
 			teamAScore: 3,
 			teamBScore: 1,
@@ -238,19 +238,20 @@ describe('resolvedMatchToLogical', () => {
 			rosterB: makeRoster('b')
 		});
 
-		expect(resolvedMatchToLogical(resolved)).toEqual({
+		expect(matchToLogical(resolved)).toEqual({
 			rosterAId: 'a',
 			rosterBId: 'b',
 			teamAScore: 3,
 			teamBScore: 1,
 			draws: 2,
-			state: MatchState.PLAYED
+			state: MatchState.PLAYED,
+			round: null
 		});
 	});
 
 	it('maps missing rosters to null ids', () => {
-		const resolved = resolvedMatch({ rosterA: null, rosterB: null });
-		expect(resolvedMatchToLogical(resolved)).toMatchObject({
+		const resolved = match({ rosterA: null, rosterB: null });
+		expect(matchToLogical(resolved)).toMatchObject({
 			rosterAId: null,
 			rosterBId: null
 		});

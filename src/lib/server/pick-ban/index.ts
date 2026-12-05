@@ -27,12 +27,7 @@ import {
 	type RuleCatalog,
 	type SeedPair
 } from '#lib/pick-ban/index.ts';
-import {
-	MatchSlot,
-	MatchState,
-	type Member,
-	type ResolvedMatchWithContextSummary
-} from '#lib/types.ts';
+import { MatchSlot, MatchState, type Member, type MatchWithContextSummary } from '#lib/types.ts';
 import { and, eq } from 'drizzle-orm';
 import { db, schema } from '../db';
 import { fullGroupQuery, memberQuery, roomStateQuery, type Transaction } from '../db/helpers';
@@ -63,10 +58,7 @@ class PickBanService {
 	 * rosters must have valid seeds (either initial seeds for group stage matches, or final seeds
 	 * from the group stage for bracket matches).
 	 */
-	async createRoom(
-		match: ResolvedMatchWithContextSummary,
-		createdById: string | null
-	): Promise<string> {
+	async createRoom(match: MatchWithContextSummary, createdById: string | null): Promise<string> {
 		const seeds = await this.#getTeamSeeds(match);
 
 		if (seeds.a === null || seeds.b === null) {
@@ -92,7 +84,7 @@ class PickBanService {
 	 * Returns the seeds of the two rosters in a match. In a group stage match, this is the rosters'
 	 * initial seeds. In a bracket match, it's calculated from the final standings of the group stage.
 	 */
-	async #getTeamSeeds(match: ResolvedMatchWithContextSummary): Promise<SeedPair> {
+	async #getTeamSeeds(match: MatchWithContextSummary): Promise<SeedPair> {
 		if (!match.rosterA || !match.rosterB) {
 			throw new Error(`Match does not have both rosters assigned.`);
 		}
@@ -148,7 +140,7 @@ class PickBanService {
 	 * - The match is not in a hidden season
 	 * - The match's pick-ban config is set to enabled
 	 */
-	async shouldAutoCreateRoom(match: ResolvedMatchWithContextSummary): Promise<boolean> {
+	async shouldAutoCreateRoom(match: MatchWithContextSummary): Promise<boolean> {
 		if (!match.rosterA || !match.rosterB || match.state !== MatchState.SCHEDULED) {
 			return false;
 		}
@@ -221,9 +213,7 @@ class PickBanService {
 	 * Retrieves all the applicable pick-ban configs for a match and resolves them to one
 	 * final config via `resolveConfig`.
 	 */
-	async retrieveMatchConfig(
-		match: ResolvedMatchWithContextSummary
-	): Promise<ResolvedPickBanConfig> {
+	async retrieveMatchConfig(match: MatchWithContextSummary): Promise<ResolvedPickBanConfig> {
 		const division = matchDivision(match);
 		if (!division) {
 			throw new Error(`Could not determine division of the match.`);

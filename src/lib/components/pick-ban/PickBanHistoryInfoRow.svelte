@@ -62,7 +62,7 @@
 			<Icon icon="ph:robot" class="text-base" />
 			<span>Automatiskt</span>
 		{:else}
-			{@const member = context.findMemberByBattletag(actor.battletag)?.member}
+			{@const member = context.findMemberByBattletag(actor.battletag)}
 
 			{#if member}
 				{@const avatarUrl =

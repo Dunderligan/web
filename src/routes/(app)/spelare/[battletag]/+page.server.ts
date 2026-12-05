@@ -1,4 +1,4 @@
-import { getFinalMatch, getRosterPlacement, resolvedMatchToLogical } from '#lib/match.ts';
+import { getFinalMatch, getRosterPlacement, matchToLogical } from '#lib/match.ts';
 import { db, schema } from '#lib/server/db.ts';
 import {
 	entityQuery,
@@ -108,7 +108,7 @@ export const load = async ({ params, locals }) => {
 		const placement = getRosterPlacement(
 			roster.id,
 			rosterCount,
-			finalMatch ? resolvedMatchToLogical(finalMatch) : null
+			finalMatch ? matchToLogical(finalMatch) : null
 		);
 
 		return {

@@ -1,12 +1,6 @@
 import { getBracketEdges, type BracketEdge } from './graph';
-import { isInMatch, matchWinner, resolvedMatchToLogical } from '../match';
-import {
-	BracketFormat,
-	BracketSide,
-	MatchSlot,
-	MatchState,
-	type ResolvedMatchWithSeeds
-} from '../types';
+import { isInMatch, matchWinner, matchToLogical } from '../match';
+import { BracketFormat, BracketSide, MatchSlot, MatchState, type MatchWithSeeds } from '../types';
 import { average } from '../util';
 
 /** Size of a single match card, in pixels. */
@@ -32,7 +26,7 @@ const MATCH_GAP = 12;
 const BAND_GAP = 48;
 
 export type BracketLayoutNode = {
-	match: ResolvedMatchWithSeeds;
+	match: MatchWithSeeds;
 	x: number;
 	y: number;
 	/** Left-to-right position, before hidden columns are removed. */
@@ -65,7 +59,7 @@ export type BracketLayout = {
  * lower bracket's matchees.
  */
 export function buildBracketLayout(
-	matches: ResolvedMatchWithSeeds[],
+	matches: MatchWithSeeds[],
 	format: BracketFormat
 ): BracketLayout {
 	const graph = buildBracketGraph(matches);
@@ -118,7 +112,7 @@ export function buildBracketLayout(
 }
 
 type BracketGraph = {
-	matchesById: Map<string, ResolvedMatchWithSeeds>;
+	matchesById: Map<string, MatchWithSeeds>;
 	edges: BracketEdge[];
 	/** All edges grouped by the match they point into. */
 	incomingEdges: Map<string, BracketEdge[]>;
@@ -138,7 +132,7 @@ type BracketExtents = {
  * Indexes the match graph. Every match has at most two incoming edges (one per
  * slot), which the visibility and positioning code both need.
  */
-function buildBracketGraph(matches: ResolvedMatchWithSeeds[]): BracketGraph {
+function buildBracketGraph(matches: MatchWithSeeds[]): BracketGraph {
 	const matchesById = new Map(matches.map((match) => [match.id, match]));
 	const edges = getBracketEdges(matches);
 	const incomingEdges = new Map<string, BracketEdge[]>();
@@ -153,7 +147,7 @@ function buildBracketGraph(matches: ResolvedMatchWithSeeds[]): BracketGraph {
 }
 
 /** Collects the round bounds that determine the column of every match. */
-function measureBracket(matches: ResolvedMatchWithSeeds[], format: BracketFormat): BracketExtents {
+function measureBracket(matches: MatchWithSeeds[], format: BracketFormat): BracketExtents {
 	const upperMatches = matches.filter((match) => bracketSideOf(match) === BracketSide.UPPER);
 	const lowerMatches = matches.filter((match) => bracketSideOf(match) === BracketSide.LOWER);
 
@@ -175,7 +169,7 @@ function measureBracket(matches: ResolvedMatchWithSeeds[], format: BracketFormat
  * first round is fed by upper first-round losers. The grand final is placed
  * after the lower final.
  */
-function columnFor(match: ResolvedMatchWithSeeds, extents: BracketExtents): number {
+function columnFor(match: MatchWithSeeds, extents: BracketExtents): number {
 	const side = bracketSideOf(match);
 	const round = match.round ?? 0;
 
@@ -192,7 +186,7 @@ function columnFor(match: ResolvedMatchWithSeeds, extents: BracketExtents): numb
 }
 
 type VisibilityResolver = {
-	isVisible(match: ResolvedMatchWithSeeds): boolean;
+	isVisible(match: MatchWithSeeds): boolean;
 };
 
 /**
@@ -247,7 +241,7 @@ function createVisibilityResolver(graph: BracketGraph): VisibilityResolver {
 				const slots = possibleSlots(matchId);
 				result = outcome === 'winner' ? slots.size >= 1 : slots.size >= 2;
 			}
-		} else if (!matchWinner(resolvedMatchToLogical(match))) {
+		} else if (!matchWinner(matchToLogical(match))) {
 			result = false;
 		} else if (outcome === 'winner') {
 			result = true;
@@ -457,15 +451,15 @@ function groupByRound(nodes: BracketLayoutNode[]): Map<number, BracketLayoutNode
 	return rounds;
 }
 
-function bracketSideOf(match: ResolvedMatchWithSeeds | undefined): BracketSide {
+function bracketSideOf(match: MatchWithSeeds | undefined): BracketSide {
 	return match?.bracketSide ?? BracketSide.UPPER;
 }
 
-function rosterCount(match: ResolvedMatchWithSeeds): number {
+function rosterCount(match: MatchWithSeeds): number {
 	return Number(match.rosterA !== null) + Number(match.rosterB !== null);
 }
 
-function maxRound(matches: ResolvedMatchWithSeeds[]): number {
+function maxRound(matches: MatchWithSeeds[]): number {
 	return matches.length === 0 ? 0 : Math.max(...matches.map((match) => match.round ?? 0));
 }
 
@@ -489,8 +483,8 @@ export function isEdgeHighlighted(edge: BracketLayoutEdge, rosterId: string | nu
 	if (!rosterId) return false;
 
 	return (
-		isInMatch(resolvedMatchToLogical(edge.from.match), rosterId) &&
-		isInMatch(resolvedMatchToLogical(edge.to.match), rosterId)
+		isInMatch(matchToLogical(edge.from.match), rosterId) &&
+		isInMatch(matchToLogical(edge.to.match), rosterId)
 	);
 }
 

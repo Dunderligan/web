@@ -10,24 +10,20 @@ import {
 	type RuleCatalog
 } from '#lib/pick-ban/index.ts';
 import type { User } from '#lib/server/db/schema/auth.ts';
-import {
-	MatchSlot,
-	type MemberWithProfile,
-	type ResolvedMatchWithContextSummary
-} from '#lib/types.ts';
+import { MatchSlot, type MemberWithProfile, type MatchWithContextSummary } from '#lib/types.ts';
 import { SvelteDate } from 'svelte/reactivity';
 import { defineContext } from './util';
 import {
 	heartbeatRoom,
 	leaveRoom,
 	makeDecision,
-	resolveResult,
 	setRoomReady,
 	submitReport,
 	subscribeToRoom
 } from '#lib/remote/pick-ban.remote.ts';
 import { isClosed } from '#lib/pick-ban/util.ts';
-import { isPlayerRole } from '#lib/util.ts';
+import { flattenGroup, isPlayerRole } from '#lib/util.ts';
+import { resolveResult } from '#lib/remote/pick-ban-admin.remote.ts';
 
 const { get, set } = defineContext<PickBanContext>('$_pick_ban_state');
 
@@ -44,7 +40,7 @@ export class PickBanContext {
 	catalog: RuleCatalog;
 	gamemodes: GamemodeCatalogEntry[];
 	config: ResolvedPickBanConfig;
-	match: ResolvedMatchWithContextSummary;
+	match: MatchWithContextSummary;
 	teamAMembers: MemberWithProfile[];
 	teamBMembers: MemberWithProfile[];
 	state: RoomSnapshot;
@@ -81,22 +77,21 @@ export class PickBanContext {
 		return Math.max(diff, 0);
 	});
 
-	#userInfo = $derived.by(() => {
+	userMember = $derived.by(() => {
 		if (!this.user) return null;
 		return this.findMemberByBattletag(this.user.battletag);
 	});
-
-	userIsParticipant = $derived.by(() => this.#userInfo !== null);
-	userSlot = $derived.by(() => this.#userInfo?.slot ?? null);
-	userMember = $derived.by(() => this.#userInfo?.member ?? null);
+	userSlot = $derived.by(() => this.userMember?.slot ?? null);
 	userIsCaptain = $derived.by(() => this.userMember?.isCaptain ?? false);
+	userIsParticipant = $derived.by(() => this.userMember !== null);
 
 	userTeamReady = $derived.by(() => {
 		const slot = this.userSlot;
 		return slot === null ? false : this.isTeamReady(slot);
 	});
 
-	seasonSlug = $derived.by(() => this.match.group?.division.season.slug ?? null);
+	group = $derived.by(() => this.match.group ?? null);
+	seasonSlug = $derived.by(() => (this.group ? flattenGroup(this.group).season.slug : null));
 
 	constructor({
 		roomId,
@@ -113,7 +108,7 @@ export class PickBanContext {
 		catalog: RuleCatalog;
 		gamemodes: GamemodeCatalogEntry[];
 		config: ResolvedPickBanConfig;
-		match: ResolvedMatchWithContextSummary;
+		match: MatchWithContextSummary;
 		teamAMembers: MemberWithProfile[];
 		teamBMembers: MemberWithProfile[];
 		initialState: RoomSnapshot;
@@ -265,23 +260,13 @@ export class PickBanContext {
 		}
 	}
 
-	findMemberByBattletag(battletag: string): { slot: MatchSlot; member: MemberWithProfile } | null {
+	findMemberByBattletag(battletag: string): (MemberWithProfile & { slot: MatchSlot }) | null {
 		const key = battletag.toLowerCase();
 
-		let a: MemberWithProfile | null = null;
-		let b: MemberWithProfile | null = null;
-
-		for (const member of this.teamAMembers) {
-			if (member.player.battletag.toLowerCase() === key) {
-				a = member;
-				break;
-			}
-		}
-		for (const member of this.teamBMembers) {
-			if (member.player.battletag.toLowerCase() === key) {
-				b = member;
-			}
-		}
+		const a: MemberWithProfile | null =
+			this.teamAMembers.find((member) => member.player.battletag.toLowerCase() === key) ?? null;
+		const b: MemberWithProfile | null =
+			this.teamBMembers.find((member) => member.player.battletag.toLowerCase() === key) ?? null;
 
 		if (a && b) {
 			// prefer player roles over organization roles
@@ -289,16 +274,16 @@ export class PickBanContext {
 			const bIsPlayer = isPlayerRole(b.role);
 
 			if (aIsPlayer && !bIsPlayer) {
-				return { slot: MatchSlot.A, member: a };
+				return { slot: MatchSlot.A, ...a };
 			} else if (!aIsPlayer && bIsPlayer) {
-				return { slot: MatchSlot.B, member: b };
+				return { slot: MatchSlot.B, ...b };
 			}
 
 			console.warn('User is a player on both teams!');
 		} else if (a) {
-			return { slot: MatchSlot.A, member: a };
+			return { slot: MatchSlot.A, ...a };
 		} else if (b) {
-			return { slot: MatchSlot.B, member: b };
+			return { slot: MatchSlot.B, ...b };
 		}
 
 		return null;

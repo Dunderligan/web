@@ -11,7 +11,7 @@ import {
 	compareMatchDates,
 	getFinalMatch,
 	getRosterPlacement,
-	resolvedMatchToLogical
+	matchToLogical
 } from '#lib/match.js';
 import { and, eq, not, sql } from 'drizzle-orm';
 
@@ -76,7 +76,7 @@ export const load = async ({ params, locals }) => {
 	const placement = getRosterPlacement(
 		roster.id,
 		rosterCount,
-		finalMatch ? resolvedMatchToLogical(finalMatch) : null
+		finalMatch ? matchToLogical(finalMatch) : null
 	);
 
 	return { roster: { ...roster, ...rosterInfo }, matches, placement };

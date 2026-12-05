@@ -3,8 +3,8 @@ import {
 	type LogicalMatch,
 	type MatchRoster,
 	type MatchWithoutRosters,
-	type ResolvedMatch,
-	type ResolvedMatchWithContextSummary
+	type Match,
+	type MatchWithContextSummary
 } from '#lib/types.ts';
 
 /**
@@ -54,7 +54,7 @@ export function matchWithoutRosters(
 }
 
 /** A resolved match (with roster objects). */
-export function resolvedMatch(partial: Partial<ResolvedMatch> = {}): ResolvedMatch {
+export function match(partial: Partial<Match> = {}): Match {
 	return {
 		...matchWithoutRosters(),
 		rosterA: null,
@@ -63,11 +63,11 @@ export function resolvedMatch(partial: Partial<ResolvedMatch> = {}): ResolvedMat
 	};
 }
 
-export function resolvedMatchWithContextSummary(
-	partial: Partial<ResolvedMatchWithContextSummary> = {}
-): ResolvedMatchWithContextSummary {
+export function matchWithContextSummary(
+	partial: Partial<MatchWithContextSummary> = {}
+): MatchWithContextSummary {
 	return {
-		...resolvedMatch(),
+		...match(),
 		group: null,
 		bracket: null,
 		...partial
