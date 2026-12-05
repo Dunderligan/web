@@ -7,76 +7,85 @@ import type relations from './relations';
 
 // Helper queries and functions for database operations.
 
-/**
- * Query with the id, name and slug columns.
- * Commonly used for fetching for rosters, groups, brackets, divisions and seasons
- * (collectively "entities") in nested queries.
- */
-// TODO: find a better name for this?
+export const entityColumns = {
+	id: true,
+	name: true,
+	slug: true
+} as const;
+
 export const entityQuery = {
-	columns: {
-		id: true,
-		name: true,
-		slug: true
-	}
+	columns: entityColumns
 } as const;
 
-/**
- * Query for the base information about a season.
- */
-export const seasonQuery = {
+export const seasonQuery = true as const;
+export const seasonSummaryQuery = entityQuery;
+
+export const divisionQuery = {
 	columns: {
-		legacyRanks: true,
-		startedAt: true,
-		spinoff: true,
-		checkinOpen: true,
-		...entityQuery.columns
+		seasonId: false
 	}
 } as const;
-
-/**
- * Query for a division with the parent season nested.
- */
 export const nestedDivisionQuery = {
-	...entityQuery,
+	...divisionQuery,
 	with: {
 		season: seasonQuery
 	}
 } as const;
+export const divisionSummaryQuery = entityQuery;
+export const nestedDivisionSummaryQuery = {
+	...divisionSummaryQuery,
+	with: {
+		season: seasonSummaryQuery
+	}
+} as const;
 
-/**
- * Query for a group with the parent division (and the division's season) nested.
- */
+export const groupQuery = {
+	columns: {
+		divisionId: false
+	}
+} as const;
 export const nestedGroupQuery = {
-	...entityQuery,
+	...groupQuery,
 	with: {
 		division: nestedDivisionQuery
 	}
 } as const;
+export const groupSummaryQuery = entityQuery;
+export const nestedGroupSummaryQuery = {
+	...groupSummaryQuery,
+	with: {
+		division: nestedDivisionSummaryQuery
+	}
+} as const;
 
-/**
- * Query for a bracket with the parent division (and the division's season) nested.
- */
-export const nestedBracketQuery = {
+export const bracketQuery = {
 	columns: {
-		id: true,
-		name: true,
-		format: true
-	},
+		divisionId: false
+	}
+} as const;
+export const nestedBracketQuery = {
+	...bracketQuery,
 	with: {
 		division: nestedDivisionQuery
+	}
+} as const;
+export const bracketSummaryQuery = {
+	columns: {
+		id: true,
+		name: true
+	}
+} as const;
+export const nestedBracketSummaryQuery = {
+	...bracketSummaryQuery,
+	with: {
+		division: nestedDivisionSummaryQuery
 	}
 } as const;
 
 /**
  * Query for the base information about a roster participating in matches.
  */
-export const rosterQuery = {
-	columns: {
-		resigned: true,
-		...entityQuery.columns
-	}
-} as const;
+export const matchRosterQuery = entityQuery;
 
 /**
  * Default ordering for matches within a group.
@@ -101,6 +110,7 @@ export const fullMatchColumns = {
 	playedAt: true,
 	scheduledAt: true,
 	round: true,
+
 	bracketSide: true,
 	nextSlot: true,
 	loserNextMatchId: true,
@@ -116,17 +126,17 @@ export const fullMatchQuery = {
 	},
 	orderBy: groupMatchOrder,
 	with: {
-		rosterA: rosterQuery,
-		rosterB: rosterQuery
+		rosterA: matchRosterQuery,
+		rosterB: matchRosterQuery
 	}
 } as const;
 
-export const fullMatchQueryWithContext = {
+export const fullMatchWithContextSummaryQuery = {
 	...fullMatchQuery,
 	with: {
 		...fullMatchQuery.with,
-		group: nestedGroupQuery,
-		bracket: nestedBracketQuery
+		group: nestedGroupSummaryQuery,
+		bracket: nestedBracketSummaryQuery
 	}
 } as const;
 
@@ -164,14 +174,14 @@ export const memberQuery = {
 } as const;
 
 export const fullGroupQuery = {
+	...groupSummaryQuery,
 	orderBy: {
 		name: 'asc'
 	},
-	columns: entityQuery.columns,
 	with: {
 		rosters: {
 			columns: {
-				...entityQuery.columns,
+				...entityColumns,
 				resigned: true,
 				initialSeed: true
 			}

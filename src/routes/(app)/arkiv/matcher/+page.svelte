@@ -1,15 +1,20 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import AsyncMatchList from '#lib/components/match/AsyncMatchList.svelte';
 	import Meta from '#lib/components/structure/Meta.svelte';
 	import PageHeader from '#lib/components/structure/PageHeader.svelte';
 	import PageSection from '#lib/components/structure/PageSection.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { MatchState } from '#lib/types.js';
+	import MatchList from '#lib/components/match/MatchList.svelte';
+	import { goto } from '$app/navigation';
+	import Label from '#lib/components/form/Label.svelte';
+	import Checkbox from '#lib/components/form/Checkbox.svelte';
 
 	let { data } = $props();
 
 	const prev = $derived(page.url.searchParams.get('prev'));
+
+	let loadingItems = $state(false);
 
 	const subtitle = $derived.by(() => {
 		let subtitle = 'Visar ';
@@ -43,14 +48,26 @@
 		return subtitle;
 	});
 
-	function queryParamHref(param: string, value: string | undefined | null) {
-		const url = new URL(page.url.href);
-		if (value === null || value === undefined) {
-			url.searchParams.delete(param);
-		} else {
-			url.searchParams.set(param, value);
+	async function setParam(name: string, value: string | null) {
+		const url = new URL(window.location.href);
+		url.searchParams.set(name, value ?? '');
+		if (name !== 'page' && name !== 'pageSize') {
+			url.searchParams.delete('page');
+			url.searchParams.delete('pageSize');
 		}
-		return url.href;
+
+		await goto(url.href, { reset: false, replaceState: true });
+	}
+
+	async function onLoadClicked() {
+		if (loadingItems) return;
+		loadingItems = true;
+
+		try {
+			await setParam('pageSize', String((data.params.pageSize ?? 0) + 10));
+		} finally {
+			loadingItems = false;
+		}
 	}
 </script>
 
@@ -63,42 +80,30 @@
 		<Button kind="secondary" href={prev} icon="ph:arrow-left" label="Tillbaka" />
 	{/if}
 
-	<div class="max-w-2xl">
-		<div class="mt-6 mb-4 flex items-center justify-between">
-			<Button
-				disabled={data.params.page === 0}
-				class="mr-auto"
-				kind="secondary"
-				icon="ph:arrow-left"
-				label="Föregående sida"
-				href={queryParamHref('page', String(data.params.page - 1))}
-				data-sveltekit-reset="false"
-			/>
+	<div class="mt-2 grid grid-cols-[42rem_1fr] gap-2">
+		<MatchList matches={data.matches} mainRosterId={data.params.rosterId} />
 
-			{#await data.query}
-				<!-- While waiting for the query, we can't know whether there's a next page or not, 
-				so just disable the button. -->
-				{@render nextPageButton({ disabled: true })}
-			{:then { hasNextPage }}
-				{@render nextPageButton({ disabled: !hasNextPage })}
-			{/await}
+		<div>
+			<Label label="Visa matcher utan lag" flipped>
+				<Checkbox
+					checked={data.params.includeEmpty}
+					onCheckedChange={(checked) => setParam('includeEmpty', String(checked))}
+				/>
+			</Label>
 		</div>
 
-		<AsyncMatchList
-			matches={data.query.then((res) => res.results)}
-			skeletonCount={data.params.pageSize}
-			mainRosterId={data.params.rosterId}
-		/>
+		{#if data.hasNextPage}
+			<div class="flex justify-center">
+				<Button
+					class="mt-2"
+					kind="secondary"
+					icon="ph:arrow-down"
+					label="Ladda fler"
+					data-sveltekit-reset="false"
+					onclick={onLoadClicked}
+					loading={loadingItems}
+				/>
+			</div>
+		{/if}
 	</div>
 </PageSection>
-
-{#snippet nextPageButton({ disabled }: { disabled: boolean })}
-	<Button
-		kind="secondary"
-		icon="ph:arrow-right"
-		label="Nästa sida"
-		href={queryParamHref('page', String(data.params.page + 1))}
-		{disabled}
-		data-sveltekit-reset="false"
-	/>
-{/snippet}

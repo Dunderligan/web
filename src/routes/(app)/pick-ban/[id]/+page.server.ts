@@ -1,8 +1,8 @@
 import { db } from '#lib/server/db.ts';
 import {
-	fullMatchQueryWithContext,
+	fullMatchWithContextSummaryQuery,
 	memberQuery,
-	rosterQuery,
+	matchRosterQuery,
 	roomStateQuery
 } from '#lib/server/db/helpers.js';
 import overwatch from '#lib/server/overwatch.js';
@@ -11,7 +11,7 @@ import type { Member, MemberWithProfile } from '#lib/types.js';
 import { error } from '@sveltejs/kit';
 
 const roomRosterQuery = {
-	...rosterQuery,
+	...matchRosterQuery,
 	with: {
 		members: {
 			...memberQuery,
@@ -41,9 +41,9 @@ export const load = async ({ params }) => {
 		with: {
 			...roomStateQuery.with,
 			match: {
-				...fullMatchQueryWithContext,
+				...fullMatchWithContextSummaryQuery,
 				with: {
-					...fullMatchQueryWithContext.with,
+					...fullMatchWithContextSummaryQuery.with,
 					rosterA: roomRosterQuery,
 					rosterB: roomRosterQuery
 				}

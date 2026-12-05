@@ -10,7 +10,11 @@ import {
 	type RuleCatalog
 } from '#lib/pick-ban/index.ts';
 import type { User } from '#lib/server/db/schema/auth.ts';
-import { MatchSlot, type MemberWithProfile, type ResolvedMatchWithContext } from '#lib/types.ts';
+import {
+	MatchSlot,
+	type MemberWithProfile,
+	type ResolvedMatchWithContextSummary
+} from '#lib/types.ts';
 import { SvelteDate } from 'svelte/reactivity';
 import { defineContext } from './util';
 import {
@@ -40,7 +44,7 @@ export class PickBanContext {
 	catalog: RuleCatalog;
 	gamemodes: GamemodeCatalogEntry[];
 	config: ResolvedPickBanConfig;
-	match: ResolvedMatchWithContext;
+	match: ResolvedMatchWithContextSummary;
 	teamAMembers: MemberWithProfile[];
 	teamBMembers: MemberWithProfile[];
 	state: RoomSnapshot;
@@ -109,7 +113,7 @@ export class PickBanContext {
 		catalog: RuleCatalog;
 		gamemodes: GamemodeCatalogEntry[];
 		config: ResolvedPickBanConfig;
-		match: ResolvedMatchWithContext;
+		match: ResolvedMatchWithContextSummary;
 		teamAMembers: MemberWithProfile[];
 		teamBMembers: MemberWithProfile[];
 		initialState: RoomSnapshot;

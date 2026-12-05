@@ -8,7 +8,12 @@
 	import { getSeasonState, formatDate } from '#lib/util.ts';
 	import Bracket from '#lib/components/match/Bracket.svelte';
 	import Subheading from '#lib/components/ui/Subheading.svelte';
-	import type { UnresolvedMatch, Roster, ResolvedMatchWithSeeds, TabItem } from '#lib/types.ts';
+	import type {
+		UnresolvedMatch,
+		Roster,
+		TabItem,
+		ResolvedMatchWithSeedsAndContextSummary
+	} from '#lib/types.ts';
 	import SeasonStateChip from '#lib/components/ui/SeasonStateChip.svelte';
 	import MatchList from '#lib/components/match/MatchList.svelte';
 	import { goto } from '$app/navigation';
@@ -127,10 +132,12 @@
 		return { ...roster, seed: -1 };
 	}
 
-	function resolveMatch(match: UnresolvedMatch): ResolvedMatchWithSeeds {
+	function resolveMatch(match: UnresolvedMatch): ResolvedMatchWithSeedsAndContextSummary {
 		return {
 			rosterA: resolveRoster(match.rosterAId),
 			rosterB: resolveRoster(match.rosterBId),
+			bracket: null,
+			group: null,
 			...match
 		};
 	}
@@ -246,20 +253,20 @@
 
 		<MatchList
 			title="Kommande matcher"
-			matches={division.upcomingMatches.map(resolveMatch)}
 			seasonSlug={season.slug}
 			class="mt-12"
 			hideIfEmpty
+			matches={division.upcomingMatches.map(resolveMatch)}
 			matchArchiveParams="divisionId={division.id}&state=scheduled&isBracket=false"
 		/>
 
 		{#if division.latestMatches.length > 0}
 			<MatchList
-				class="mt-8"
 				title="Senaste matcherna"
-				matches={division.latestMatches.map(resolveMatch)}
 				seasonSlug={season.slug}
-				matchArchiveParams="divisionId={division.id}&state=!scheduled&isBracket=false"
+				class="mt-8"
+				matches={division.latestMatches.map(resolveMatch)}
+				matchArchiveParams="divisionId={division.id}&state=played&state=walkover&isBracket=false"
 			/>
 		{/if}
 	{:else}

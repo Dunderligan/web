@@ -7,6 +7,7 @@ import { roleGuard } from './auth.remote';
 import { AuthRole } from '#lib/auth-role.ts';
 import { divisionOrder, entityQuery } from '#lib/server/db/helpers.ts';
 import { createDivision } from './division.remote';
+import { error } from '@sveltejs/kit';
 
 export const createSeason = command(
 	z.object({
@@ -94,34 +95,53 @@ export const deleteSeason = command(
 	}
 );
 
-export const getDivisionsBySeason = query(
+export const getSeasonOutlines = query(async () => {
+	await roleGuard(AuthRole.ADMIN);
+	const seasons = await fetchSeasonOutline();
+	return { seasons };
+});
+
+export const getSeasonOutline = query(
 	z.object({
 		seasonId: z.uuid()
 	}),
 	async ({ seasonId }) => {
 		await roleGuard(AuthRole.ADMIN);
 
-		const divisions = await db.query.division.findMany({
-			...entityQuery,
-			where: {
-				seasonId
-			},
-			orderBy: (t) => divisionOrder(t.name),
-			with: {
-				groups: {
-					...entityQuery,
-					orderBy: {
-						name: 'asc'
-					}
-				},
-				brackets: {
-					orderBy: {
-						name: 'asc'
+		const [season] = await fetchSeasonOutline(seasonId, 1);
+
+		if (!season) {
+			throw error(404, 'Season not found');
+		}
+
+		return { season };
+	}
+);
+
+async function fetchSeasonOutline(id?: string, limit?: number) {
+	return await db.query.season.findMany({
+		...entityQuery,
+		where: { id },
+		limit,
+		orderBy: {
+			name: 'asc'
+		},
+		with: {
+			divisions: {
+				...entityQuery,
+				orderBy: (t) => divisionOrder(t.name),
+				with: {
+					groups: {
+						...entityQuery,
+						orderBy: {
+							name: 'asc'
+						}
+					},
+					brackets: {
+						orderBy: (t) => divisionOrder(t.name)
 					}
 				}
 			}
-		});
-
-		return { divisions };
-	}
-);
+		}
+	});
+}

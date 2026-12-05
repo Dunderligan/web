@@ -7,6 +7,8 @@
 	import Note from '#lib/components/ui/Note.svelte';
 	import Placeholder from '#lib/components/ui/Placeholder.svelte';
 	import Subheading from '#lib/components/ui/Subheading.svelte';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 
 	let { data } = $props();
 </script>
@@ -30,5 +32,7 @@
 		{/each}
 	</div>
 
-	<AdminLink href="/arkiv/pick-ban" class="mt-8" rounded>Se arkiverade rum</AdminLink>
+	<AdminLink href={resolve(`arkiv/pick-ban?prev=${page.url.pathname}`)} class="mt-8" rounded
+		>Se arkiverade rum</AdminLink
+	>
 </PageSection>

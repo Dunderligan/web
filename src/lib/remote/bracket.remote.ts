@@ -8,7 +8,7 @@ import { createBracket } from '#lib/bracket/index.ts';
 import { error } from '@sveltejs/kit';
 import { sortBySeed, type SeedOptions } from '#lib/standings.ts';
 import { MatchState, BracketFormat, type UnresolvedMatchWithOrder } from '#lib/types.ts';
-import { fullMatchColumns, rosterQuery } from '#lib/server/db/helpers.ts';
+import { fullMatchColumns, nestedDivisionQuery } from '#lib/server/db/helpers.ts';
 import { AuthRole } from '#lib/auth-role.ts';
 
 export const generateBracket = command(
@@ -119,20 +119,12 @@ async function fetchDivision(divisionId: string) {
 		where: {
 			id: divisionId
 		},
-		columns: {
-			playoffLine: true,
-			groupwiseStandings: true
-		},
 		with: {
-			season: {
-				columns: {
-					legacySeeding: true
-				}
-			},
+			...nestedDivisionQuery.with,
 			groups: {
 				columns: {},
 				with: {
-					rosters: rosterQuery,
+					rosters: true,
 					matches: {
 						where: {
 							state: {

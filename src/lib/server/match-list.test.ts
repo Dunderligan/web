@@ -19,15 +19,10 @@ describe('parseMatchListParams', () => {
 		});
 	});
 
-	it('parses states, with inversion using "!"', () => {
-		expect(parseMatchListParams(new URLSearchParams('state=scheduled,played')).state).toEqual([
-			MatchState.SCHEDULED,
-			MatchState.PLAYED
-		]);
-		expect(parseMatchListParams(new URLSearchParams('state=!scheduled,played')).state).toEqual([
-			MatchState.WALKOVER,
-			MatchState.CANCELLED
-		]);
+	it('parses states', () => {
+		expect(parseMatchListParams(new URLSearchParams('state=scheduled&state=played')).state).toEqual(
+			[MatchState.SCHEDULED, MatchState.PLAYED]
+		);
 	});
 
 	it('drops unrecognised states', () => {

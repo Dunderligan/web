@@ -117,46 +117,52 @@ export enum SubmissionStatus {
  * Often used in nested types from database queries.
  * See the #lib/server/db/helpers.ts file for the equivalent query definition.
  */
-export type BaseEntity = {
+export type EntitySummary = {
 	id: string;
 	name: string;
 	slug: string;
 };
 
-export type BaseSeason = BaseEntity & {
-	legacyRanks: boolean;
+export type SeasonSummary = EntitySummary;
+export type Season = SeasonSummary & {
 	startedAt: Date;
+	endedAt: Date | null;
+	legacyRanks: boolean;
+	legacySeeding: boolean;
 	spinoff: boolean;
+	checkinOpen: boolean;
+	hidden: boolean;
 };
 
-// Definitions of nested entities used in various places throughout the app.
-export type NestedSeason<S = BaseSeason> = S;
-export type NestedDivision<S = BaseSeason, D = BaseEntity> = D & {
+export type DivisionSummary = EntitySummary;
+export type Division = DivisionSummary & {
+	playoffLine: number | null;
+	groupwiseStandings: boolean;
+};
+export type NestedDivision<S, D> = D & {
 	season: S;
 };
-export type NestedGroup<S = BaseSeason, D = BaseEntity, G = BaseEntity> = G & {
+export type NestedDivisionSummary = NestedDivision<SeasonSummary, DivisionSummary>;
+export type FullNestedDivision = NestedDivision<Season, Division>;
+
+export type GroupSummary = EntitySummary;
+export type Group = GroupSummary;
+export type NestedGroup<S, D, G> = G & {
 	division: NestedDivision<S, D>;
 };
+export type NestedGroupSummary = NestedGroup<SeasonSummary, DivisionSummary, GroupSummary>;
+export type FullNestedGroup = NestedGroup<Season, Division, Group>;
 
-export type FlattenedSeason<S = BaseSeason> = {
-	season: S;
-};
-export type FlattenedDivision<S = BaseSeason, D = BaseEntity> = {
-	season: S;
-	division: D;
-};
-export type FlattenedGroup<S = BaseSeason, D = BaseEntity, G = BaseEntity> = {
-	season: S;
-	division: D;
-	group: G;
-};
-
-export type NestedBracket<S = BaseSeason, D = BaseEntity> = {
-	id: string;
-	name: string;
+export type BracketSummary = Omit<EntitySummary, 'slug'>;
+export type Bracket = BracketSummary & {
+	division: Division;
 	format: BracketFormat;
+};
+export type NestedBracket<S, D, B> = B & {
 	division: NestedDivision<S, D>;
 };
+export type NestedBracketSummary = NestedBracket<SeasonSummary, DivisionSummary, BracketSummary>;
+export type FullNestedBracket = NestedBracket<Season, Division, Bracket>;
 
 export type Member = {
 	role: Role;
@@ -183,13 +189,15 @@ export type Roster = {
 	initialSeed?: number | null;
 };
 
-export type RosterWithGroup = Roster & {
-	group: NestedGroup;
+export type RosterWithGroup<S, D, G> = Roster & {
+	group: NestedGroup<S, D, G>;
 };
+export type RosterWithGroupSummary = RosterWithGroup<SeasonSummary, DivisionSummary, GroupSummary>;
 
-export type FullRoster = RosterWithGroup & {
+export type FullRoster<S, D, G> = RosterWithGroup<S, D, G> & {
 	members: Member[];
 };
+export type FullRosterSummary = FullRoster<SeasonSummary, DivisionSummary, GroupSummary>;
 
 export type Social = {
 	platform: SocialPlatform;
@@ -201,27 +209,25 @@ export type Social = {
  */
 export type MatchWithoutRosters = {
 	id: string;
-	groupId?: string | null;
-	bracketId?: string | null;
 	teamAScore: number;
 	teamBScore: number;
 	draws: number;
-	teamANote?: string | null;
-	teamBNote?: string | null;
+	teamANote: string | null;
+	teamBNote: string | null;
 	state: MatchState;
-	playedAt?: Date | null;
-	scheduledAt?: Date | null;
-	vodUrl?: string | null;
-	nextMatchId?: string | null;
-	round?: number | null;
+	playedAt: Date | null;
+	scheduledAt: Date | null;
+	vodUrl: string | null;
+	nextMatchId: string | null;
+	round: number | null;
 	/** Which lane of the bracket the match belongs to. Only set for bracket matches. */
-	bracketSide?: BracketSide | null;
+	bracketSide: BracketSide | null;
 	/** Where the loser advances in a double-elimination bracket, if anywhere. */
-	loserNextMatchId?: string | null;
+	loserNextMatchId: string | null;
 	/** Which slot of the next match the winner advances into. */
-	nextSlot?: MatchSlot | null;
+	nextSlot: MatchSlot | null;
 	/** Which slot of the loser's next match the loser advances into. */
-	loserSlot?: MatchSlot | null;
+	loserSlot: MatchSlot | null;
 };
 
 /**
@@ -236,6 +242,7 @@ export type UnresolvedMatch = MatchWithoutRosters & {
  * A match with roster IDs and an order number within its bracket.
  */
 export type UnresolvedMatchWithOrder = UnresolvedMatch & {
+	round: number | null;
 	order: number;
 };
 
@@ -252,14 +259,27 @@ export type ResolvedMatchWithSeeds = MatchWithoutRosters & {
 	rosterB: MatchRosterWithSeed | null;
 };
 
+export type ResolvedMatchWithSeedsAndContext<S, D, G, B> = ResolvedMatchWithSeeds & {
+	group: NestedGroup<S, D, G> | null;
+	bracket: NestedBracket<S, D, B> | null;
+};
+export type ResolvedMatchWithSeedsAndContextSummary = ResolvedMatchWithSeedsAndContext<
+	SeasonSummary,
+	DivisionSummary,
+	GroupSummary,
+	BracketSummary
+>;
+export type ResolvedMatchWithSeedsAndFullContext = ResolvedMatchWithSeedsAndContext<
+	Season,
+	Division,
+	Group,
+	Bracket
+>;
+
 /**
  * The minimal roster representation within a match.
  */
-export type MatchRoster = {
-	id: string;
-	name: string;
-	slug: string;
-};
+export type MatchRoster = EntitySummary;
 
 export type MatchRosterWithSeed = MatchRoster & {
 	seed: number;
@@ -271,15 +291,22 @@ export type MatchRosterWithSeed = MatchRoster & {
  *
  * Exactly one of group or bracket should be present, depending on the match type.
  */
-export type ResolvedMatchWithContext<
-	S = NestedSeason,
-	D = NestedDivision,
-	G = NestedGroup<S, D>,
-	B = NestedBracket<S, D>
-> = ResolvedMatch & {
-	group?: G | null;
-	bracket?: B | null;
+export type ResolvedMatchWithContext<S, D, G, B> = ResolvedMatch & {
+	group: NestedGroup<S, D, G> | null;
+	bracket: NestedBracket<S, D, B> | null;
 };
+export type ResolvedMatchWithContextSummary = ResolvedMatchWithContext<
+	SeasonSummary,
+	DivisionSummary,
+	GroupSummary,
+	BracketSummary
+>;
+export type ResolvedMatchWithFullContext = ResolvedMatchWithContext<
+	Season,
+	Division,
+	Group,
+	Bracket
+>;
 
 /**
  * A subset of the full match type used for logical operations,
@@ -292,17 +319,18 @@ export type LogicalMatch = {
 	state: MatchState;
 	rosterAId: string | null;
 	rosterBId: string | null;
+	round: number | null;
 };
 
 export type SeasonState = 'upcoming' | 'ongoing' | 'ended';
 
 export type BracketWinner = {
 	roster: MatchRoster;
-	bracket: NestedBracket;
+	bracket: NestedBracketSummary;
 };
 
 export type TournamentState = {
-	season: BaseEntity & { startedAt: Date | null };
+	season: EntitySummary & { startedAt: Date | null };
 } & (
 	| { status: 'ongoing' } // active season
 	| { status: 'offseason'; winners: BracketWinner[] } // season has ended before next registration is published
@@ -368,7 +396,7 @@ export type SearchItem = {
 
 export type PlayerAward = {
 	id: string;
-	division: NestedDivision | null;
+	division: NestedDivisionSummary | null;
 	motivation: string | null;
 };
 
@@ -420,5 +448,5 @@ export type KeysWithType<Obj, V> = {
 export type ListedRoom = {
 	id: string;
 	status: RoomStatus;
-	match: ResolvedMatchWithContext;
+	match: ResolvedMatchWithContextSummary;
 };

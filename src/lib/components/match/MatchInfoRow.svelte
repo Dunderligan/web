@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { type NestedBracket, type NestedGroup, type MatchWithoutRosters } from '#lib/types.ts';
+	import {
+		type MatchWithoutRosters,
+		type NestedGroupSummary,
+		type NestedBracketSummary
+	} from '#lib/types.ts';
 	import { capitalize } from '#lib/util.ts';
 	import type { ClassValue } from 'svelte/elements';
 	import Icon from '../ui/Icon.svelte';
@@ -8,8 +12,8 @@
 
 	type Props = {
 		match: MatchWithoutRosters;
-		group?: NestedGroup | null;
-		bracket?: NestedBracket | null;
+		group?: NestedGroupSummary | null;
+		bracket?: NestedBracketSummary | null;
 		center?: boolean;
 		hideDivision?: boolean;
 		class?: ClassValue;

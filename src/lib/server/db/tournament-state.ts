@@ -1,5 +1,10 @@
 import { matchRoster, matchWinner, resolvedMatchToLogical } from '#lib/match.ts';
-import type { TournamentState, BracketWinner, ResolvedMatch, NestedBracket } from '#lib/types.ts';
+import type {
+	TournamentState,
+	BracketWinner,
+	ResolvedMatch,
+	NestedBracketSummary
+} from '#lib/types.ts';
 import { db } from '../db';
 import { divisionOrder, entityQuery, finalMatchQuery, nestedDivisionQuery } from './helpers';
 
@@ -62,7 +67,7 @@ export async function fetchTournamentState(): Promise<TournamentState | null> {
 }
 
 function aggregateWinners(
-	brackets: (NestedBracket & { matches: ResolvedMatch[] })[]
+	brackets: (NestedBracketSummary & { matches: ResolvedMatch[] })[]
 ): BracketWinner[] {
 	return brackets
 		.flatMap(({ matches: finalMatches, ...bracket }) =>

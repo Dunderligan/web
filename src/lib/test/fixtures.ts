@@ -2,7 +2,9 @@ import {
 	MatchState,
 	type LogicalMatch,
 	type MatchRoster,
-	type ResolvedMatchWithContext
+	type MatchWithoutRosters,
+	type ResolvedMatch,
+	type ResolvedMatchWithContextSummary
 } from '#lib/types.ts';
 
 /**
@@ -17,6 +19,7 @@ export function logicalMatch(partial: Partial<LogicalMatch> = {}): LogicalMatch 
 		state: MatchState.PLAYED,
 		rosterAId: null,
 		rosterBId: null,
+		round: null,
 		...partial
 	};
 }
@@ -26,18 +29,47 @@ export function roster(id: string, resigned = false): { id: string; resigned: bo
 	return { id, resigned };
 }
 
-/** A resolved match (with roster objects) as consumed by getRosterPlacement. */
-export function resolvedMatch(
-	partial: Partial<ResolvedMatchWithContext> = {}
-): ResolvedMatchWithContext {
+export function matchWithoutRosters(
+	partial: Partial<MatchWithoutRosters> = {}
+): MatchWithoutRosters {
 	return {
 		id: 'match',
 		teamAScore: 0,
 		teamBScore: 0,
 		draws: 0,
 		state: MatchState.SCHEDULED,
+		round: null,
+		scheduledAt: null,
+		playedAt: null,
+		vodUrl: null,
+		teamANote: null,
+		teamBNote: null,
+		nextMatchId: null,
+		bracketSide: null,
+		loserNextMatchId: null,
+		nextSlot: null,
+		loserSlot: null,
+		...partial
+	};
+}
+
+/** A resolved match (with roster objects). */
+export function resolvedMatch(partial: Partial<ResolvedMatch> = {}): ResolvedMatch {
+	return {
+		...matchWithoutRosters(),
 		rosterA: null,
 		rosterB: null,
+		...partial
+	};
+}
+
+export function resolvedMatchWithContextSummary(
+	partial: Partial<ResolvedMatchWithContextSummary> = {}
+): ResolvedMatchWithContextSummary {
+	return {
+		...resolvedMatch(),
+		group: null,
+		bracket: null,
 		...partial
 	};
 }

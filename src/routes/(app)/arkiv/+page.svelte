@@ -6,6 +6,7 @@
 	import PageSection from '#lib/components/structure/PageSection.svelte';
 	import Subheading from '#lib/components/ui/Subheading.svelte';
 	import type { ListedSeason } from '#lib/types.ts';
+	import { page } from '$app/state';
 
 	let { data } = $props();
 
@@ -31,7 +32,8 @@
 	{/if}
 
 	<div class="mt-10 space-y-1 overflow-hidden rounded-lg">
-		<AdminLink href={resolve('arkiv/matcher?prev={page.url.pathname}')}>Matcher</AdminLink>
+		<AdminLink href={resolve(`arkiv/matcher?prev=${page.url.pathname}`)}>Matcher</AdminLink>
+		<AdminLink href={resolve(`arkiv/pick-ban?prev=${page.url.pathname}`)}>Pick-ban</AdminLink>
 	</div>
 </PageSection>
 

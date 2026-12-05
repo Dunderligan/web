@@ -1,7 +1,5 @@
 import slugify from 'slugify';
 import {
-	type FlattenedDivision,
-	type FlattenedGroup,
 	type NestedDivision,
 	type NestedGroup,
 	Role,
@@ -48,7 +46,7 @@ export function socialMediaPlatformDomains(platform: SocialPlatform) {
 /** Flattens a nested division. ({ division: { season } } -> { division, season }) */
 export function flattenDivision<S, D>(
 	nestedDivision: NestedDivision<S, D>
-): FlattenedDivision<S, D> {
+): { season: S; division: D } {
 	const { season, ...division } = nestedDivision;
 
 	// cast to D since TS can't infer that the rest operator gives us a D
@@ -56,7 +54,9 @@ export function flattenDivision<S, D>(
 }
 
 /** Flattens a nested group. (`{ group: { division: { season } } } -> { group, division, season }`) */
-export function flattenGroup<S, D, G>(nestedGroup: NestedGroup<S, D, G>): FlattenedGroup<S, D, G> {
+export function flattenGroup<S, D, G>(
+	nestedGroup: NestedGroup<S, D, G>
+): { season: S; division: D; group: G } {
 	const { division: nestedDivision, ...group } = nestedGroup;
 	const { season, division } = flattenDivision(nestedDivision);
 

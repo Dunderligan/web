@@ -6,8 +6,8 @@ import {
 	MatchSlot,
 	type Placement,
 	type UnresolvedMatch,
-	type ResolvedMatchWithContext,
-	type NestedDivision
+	type NestedDivision,
+	type ResolvedMatchWithContext
 } from './types';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -110,11 +110,11 @@ export function compareMatchDates(a: MatchWithoutRosters, b: MatchWithoutRosters
 /**
  * Creates a new, unresolved and scheduled match with default values for a group.
  */
-export function createGroupMatch(groupId: string): Required<UnresolvedMatch> {
+export function createGroupMatch(groupId: string): Required<{ groupId: string } & UnresolvedMatch> {
 	return {
-		id: uuidv4(),
 		groupId,
-		bracketId: null,
+
+		id: uuidv4(),
 		rosterAId: null,
 		rosterBId: null,
 		teamAScore: 0,
@@ -145,13 +145,12 @@ export function resolvedMatchToLogical(match: ResolvedMatch): LogicalMatch {
 		teamAScore: match.teamAScore,
 		teamBScore: match.teamBScore,
 		draws: match.draws,
-		state: match.state
+		state: match.state,
+		round: match.round ?? null
 	};
 }
 
-export function getFinalMatch(
-	matches: ResolvedMatchWithContext[]
-): ResolvedMatchWithContext | null {
+export function getFinalMatch<M extends { round: number | null }>(matches: M[]): M | null {
 	return (
 		matches
 			.filter((match) => match.round != null)
@@ -163,7 +162,7 @@ export function getFinalMatch(
 export function getRosterPlacement(
 	rosterId: string,
 	rosterCount: number,
-	finalMatch: ResolvedMatchWithContext | null
+	finalMatch: LogicalMatch | null
 ): Placement | null {
 	if (!finalMatch || finalMatch.round == null) return null;
 
@@ -175,14 +174,12 @@ export function getRosterPlacement(
 	}
 
 	if (round === 0) {
-		const logicalFinalMatch = resolvedMatchToLogical(finalMatch);
-
 		// played in the grand final
-		const winner = matchWinner(logicalFinalMatch);
+		const winner = matchWinner(finalMatch);
 		// grand final is undecided
 		if (!winner) return { best: 1, worst: 2 };
 
-		const place = matchRosterId(logicalFinalMatch, winner) === rosterId ? 1 : 2;
+		const place = matchRosterId(finalMatch, winner) === rosterId ? 1 : 2;
 		return { best: place, worst: place };
 	}
 
@@ -193,7 +190,9 @@ export function getRosterPlacement(
 	return { best, worst };
 }
 
-export function matchDivision(match: ResolvedMatchWithContext): NestedDivision | null {
+export function matchDivision<S, D, G, B>(
+	match: ResolvedMatchWithContext<S, D, G, B>
+): NestedDivision<S, D> | null {
 	if (match.group) return match.group.division;
 	if (match.bracket) return match.bracket.division;
 	return null;

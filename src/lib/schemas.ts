@@ -56,13 +56,14 @@ export const decisionInputSchema = z.union([
 ]);
 
 export const lenientList = <T extends z.ZodEnum>(item: T) =>
-	z.preprocess(
-		(v) =>
-			typeof v === 'string'
-				? v
-						.split(',')
-						.map((s) => s.trim())
-						.filter((s) => item.safeParse(s).success)
-				: [],
-		z.array(item)
-	);
+	z.preprocess((v) => {
+		const raw = Array.isArray(v)
+			? v.flatMap((s) => (typeof s === 'string' ? s.split(',') : [s]))
+			: typeof v === 'string'
+				? v.split(',')
+				: [];
+
+		return raw
+			.map((s) => (typeof s === 'string' ? s.trim() : s))
+			.filter((s) => item.safeParse(s).success);
+	}, z.array(item));

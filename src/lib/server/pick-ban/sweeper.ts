@@ -1,7 +1,7 @@
 import { fallbackDecision, RoomStatus } from '#lib/pick-ban/index.ts';
 import { MatchState } from '#lib/types.ts';
 import { db } from '../db';
-import { fullMatchQueryWithContext } from '../db/helpers';
+import { fullMatchWithContextSummaryQuery } from '../db/helpers';
 import pickBanService from '.';
 
 class PickBanSweeper {
@@ -35,7 +35,7 @@ class PickBanSweeper {
 		const maxStartTime = new Date(Date.now() + this.#leadTimeMillis);
 
 		const matches = await db.query.match.findMany({
-			...fullMatchQueryWithContext,
+			...fullMatchWithContextSummaryQuery,
 			where: {
 				state: MatchState.SCHEDULED,
 				rosterAId: {

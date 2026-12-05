@@ -1,12 +1,12 @@
 <script lang="ts">
-	import type { ResolvedMatchWithContext } from '#lib/types.ts';
+	import type { ResolvedMatchWithContextSummary } from '#lib/types.ts';
 	import MatchSkeleton from './MatchSkeleton.svelte';
 	import MatchList from './MatchList.svelte';
 	import type { ComponentProps } from 'svelte';
 
 	type Props = Omit<ComponentProps<typeof MatchList>, 'matches' | 'title'> & {
 		skeletonCount?: number;
-		matches: Promise<ResolvedMatchWithContext[]>;
+		matches: Promise<ResolvedMatchWithContextSummary[]>;
 	};
 
 	let {

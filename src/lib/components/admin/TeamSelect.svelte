@@ -3,12 +3,14 @@
 	import { queryTeams } from '#lib/remote/team.remote.ts';
 	import type { ComponentProps } from 'svelte';
 	import SearchSelect from '../form/SearchSelect.svelte';
-	import type { RosterWithGroup, SelectItem } from '#lib/types.ts';
+	import type { RosterWithGroupSummary, SelectItem } from '#lib/types.ts';
 
 	type Props = {
 		excludeSeasonId?: string;
 		excludeTeamId?: string;
-		onTeamChanged?: (value: { teamId: string; rosters: RosterWithGroup[] } | undefined) => void;
+		onTeamChanged?: (
+			value: { teamId: string; rosters: RosterWithGroupSummary[] } | undefined
+		) => void;
 	} & Omit<ComponentProps<typeof SearchSelect>, 'queryItems'>;
 
 	let {
@@ -22,7 +24,7 @@
 		...props
 	}: Props = $props();
 
-	let rostersByTeamId: Map<string, RosterWithGroup[]> = $state(new Map());
+	let rostersByTeamId: Map<string, RosterWithGroupSummary[]> = $state(new Map());
 
 	async function queryItems(query: string): Promise<SelectItem[]> {
 		const results = await queryTeams({ query, excludeSeasonId, excludeTeamId });

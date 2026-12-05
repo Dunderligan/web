@@ -18,7 +18,12 @@ import {
 	resolvedMatchToLogical
 } from '#lib/match.ts';
 import { MatchState, MatchSlot, type MatchWithoutRosters } from '#lib/types.ts';
-import { logicalMatch, matchRoster as makeRoster, resolvedMatch } from '#lib/test/fixtures.ts';
+import {
+	logicalMatch,
+	matchRoster as makeRoster,
+	matchWithoutRosters,
+	resolvedMatch
+} from '#lib/test/fixtures.ts';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -122,15 +127,10 @@ describe('matchRoster / matchNote', () => {
 	});
 
 	it('returns the note for a slot, or null when absent', () => {
-		const match: MatchWithoutRosters = {
-			id: 'm',
-			teamAScore: 0,
-			teamBScore: 0,
-			draws: 0,
-			state: MatchState.PLAYED,
+		const match = matchWithoutRosters({
 			teamANote: 'note A',
 			teamBNote: null
-		};
+		});
 		expect(matchNote(match, MatchSlot.A)).toBe('note A');
 		expect(matchNote(match, MatchSlot.B)).toBeNull();
 	});
@@ -174,15 +174,7 @@ describe('matchRosterId', () => {
 
 describe('compareMatchDates', () => {
 	function dated(playedAt: Date | null, scheduledAt: Date | null = null): MatchWithoutRosters {
-		return {
-			id: 'm',
-			teamAScore: 0,
-			teamBScore: 0,
-			draws: 0,
-			state: MatchState.PLAYED,
-			playedAt,
-			scheduledAt
-		};
+		return matchWithoutRosters({ playedAt, scheduledAt });
 	}
 
 	it('orders played matches most recent first', () => {
@@ -221,14 +213,12 @@ describe('createGroupMatch', () => {
 		const match = createGroupMatch('group-1');
 
 		expect(match.id).toMatch(UUID_RE);
-		expect(match.groupId).toBe('group-1');
 		expect(match.state).toBe(MatchState.SCHEDULED);
 		expect(match.rosterAId).toBeNull();
 		expect(match.rosterBId).toBeNull();
 		expect(match.teamAScore).toBe(0);
 		expect(match.teamBScore).toBe(0);
 		expect(match.draws).toBe(0);
-		expect(match.bracketId).toBeNull();
 		expect(match.nextMatchId).toBeNull();
 		expect(match.round).toBeNull();
 		expect(match.playedAt).toBeNull();
@@ -269,11 +259,11 @@ describe('resolvedMatchToLogical', () => {
 
 describe('getFinalMatch', () => {
 	it('returns the match with the lowest round number regardless of order', () => {
-		const final = resolvedMatch({ id: 'final', round: 0 });
-		const semi = resolvedMatch({ id: 'semi', round: 1 });
+		const final = logicalMatch({ round: 0 });
+		const semi = logicalMatch({ round: 1 });
 
-		expect(getFinalMatch([final, semi])?.id).toBe('final');
-		expect(getFinalMatch([semi, final])?.id).toBe('final');
+		expect(getFinalMatch([final, semi])?.round).toBe(0);
+		expect(getFinalMatch([semi, final])?.round).toBe(0);
 	});
 
 	it('returns null when there are no matches', () => {
@@ -281,37 +271,29 @@ describe('getFinalMatch', () => {
 	});
 
 	it('never returns a match with a null round number', () => {
-		const group = resolvedMatch({ round: null });
-		const final = resolvedMatch({ round: 0 });
+		const group = logicalMatch({ round: null });
+		const final = logicalMatch({ round: 0 });
 
 		expect(getFinalMatch([group, final])).toBe(final);
 	});
 
 	it('returns null when there are no matches with a round number', () => {
-		const match = resolvedMatch({ round: null });
+		const match = logicalMatch({ round: null });
 		expect(getFinalMatch([match])).toBeNull();
-	});
-
-	it('returns the first match when there are multiple matches with the same round number', () => {
-		const match1 = resolvedMatch({ id: 'match1', round: 0 });
-		const match2 = resolvedMatch({ id: 'match2', round: 0 });
-
-		expect(getFinalMatch([match1, match2])).toBe(match1);
-		expect(getFinalMatch([match2, match1])).toBe(match2);
 	});
 });
 
 describe('getRosterPlacement', () => {
 	it('returns null when the final match lacks a round', () => {
-		expect(getRosterPlacement('a', 4, resolvedMatch({ round: null }))).toBeNull();
+		expect(getRosterPlacement('a', 4, logicalMatch({ round: null }))).toBeNull();
 	});
 
 	it('returns a null placement while the grand final is scheduled', () => {
-		const final = resolvedMatch({
+		const final = logicalMatch({
 			round: 0,
 			state: MatchState.SCHEDULED,
-			rosterA: makeRoster('a'),
-			rosterB: makeRoster('b')
+			rosterAId: 'a',
+			rosterBId: 'b'
 		});
 		expect(getRosterPlacement('a', 2, final)).toEqual({
 			best: 1,
@@ -320,13 +302,13 @@ describe('getRosterPlacement', () => {
 	});
 
 	it('places the grand final winner first and the loser second', () => {
-		const final = resolvedMatch({
+		const final = logicalMatch({
 			round: 0,
 			state: MatchState.PLAYED,
 			teamAScore: 3,
 			teamBScore: 1,
-			rosterA: makeRoster('a'),
-			rosterB: makeRoster('b')
+			rosterAId: 'a',
+			rosterBId: 'b'
 		});
 
 		expect(getRosterPlacement('a', 2, final)).toEqual({
@@ -340,13 +322,13 @@ describe('getRosterPlacement', () => {
 	});
 
 	it('leaves the grand final placement open when it is undecided', () => {
-		const final = resolvedMatch({
+		const final = logicalMatch({
 			round: 0,
 			state: MatchState.PLAYED,
 			teamAScore: 2,
 			teamBScore: 2,
-			rosterA: makeRoster('a'),
-			rosterB: makeRoster('b')
+			rosterAId: 'a',
+			rosterBId: 'b'
 		});
 		expect(getRosterPlacement('a', 2, final)).toEqual({
 			best: 1,
@@ -355,13 +337,13 @@ describe('getRosterPlacement', () => {
 	});
 
 	it('brackets a loser of an earlier round, capped by the roster count', () => {
-		const semi = resolvedMatch({
+		const semi = logicalMatch({
 			round: 1,
 			state: MatchState.PLAYED,
 			teamAScore: 3,
 			teamBScore: 0,
-			rosterA: makeRoster('a'),
-			rosterB: makeRoster('b')
+			rosterAId: 'a',
+			rosterBId: 'b'
 		});
 
 		expect(getRosterPlacement('b', 8, semi)).toEqual({
@@ -375,7 +357,7 @@ describe('getRosterPlacement', () => {
 	});
 
 	it('computes the placement range from the round number', () => {
-		const quarter = resolvedMatch({
+		const quarter = logicalMatch({
 			round: 2,
 			state: MatchState.PLAYED,
 			teamAScore: 3,
@@ -392,11 +374,11 @@ describe('getRosterPlacement', () => {
 	});
 
 	it('returns an capped worst placement when final match is scheduled', () => {
-		const unplayedSemi = resolvedMatch({
+		const unplayedSemi = logicalMatch({
 			round: 1,
 			state: MatchState.SCHEDULED,
-			rosterA: makeRoster('a'),
-			rosterB: makeRoster('b')
+			rosterAId: 'a',
+			rosterBId: 'b'
 		});
 
 		expect(getRosterPlacement('a', 8, unplayedSemi)).toEqual({

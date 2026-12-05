@@ -290,7 +290,12 @@ function createMatch(args: {
 		teamBScore: 0,
 		draws: 0,
 		rosterAId: null,
-		rosterBId: null
+		rosterBId: null,
+		playedAt: null,
+		scheduledAt: null,
+		vodUrl: null,
+		teamANote: null,
+		teamBNote: null
 	};
 }
 

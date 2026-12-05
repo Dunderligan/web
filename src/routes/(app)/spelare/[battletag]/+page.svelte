@@ -25,21 +25,21 @@
 	import {
 		type Member,
 		type Placement as PlacementType,
-		type ResolvedMatchWithContext,
-		type RosterWithGroup
+		type ResolvedMatchWithContextSummary,
+		type RosterWithGroupSummary
 	} from '#lib/types.js';
 	import { compareNullable, flattenGroup, formatDateTime, isOrganizationRole } from '#lib/util.ts';
 	import Link from '#lib/components/ui/Link.svelte';
 	import { resolve } from '$app/paths';
 
 	type MembershipRow = Pick<Member, 'role' | 'rank' | 'tier' | 'sr'> & {
-		roster: RosterWithGroup;
+		roster: RosterWithGroupSummary;
 	};
 
 	type AchievementRow = {
-		roster: RosterWithGroup;
+		roster: RosterWithGroupSummary;
 		placement: PlacementType | null;
-		finalMatch: ResolvedMatchWithContext | null;
+		finalMatch: ResolvedMatchWithContextSummary | null;
 	};
 
 	let { data } = $props();

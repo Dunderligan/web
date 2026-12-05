@@ -1,5 +1,9 @@
 import { db } from '#lib/server/db.ts';
-import { fullMatchQueryWithContext, isNull, matchContextFilter } from '#lib/server/db/helpers.ts';
+import {
+	fullMatchWithContextSummaryQuery,
+	isNull,
+	matchContextFilter
+} from '#lib/server/db/helpers.ts';
 import { hiddenMatchFilter } from '#lib/server/db/hidden.ts';
 import { MatchState } from '#lib/types.ts';
 import z from 'zod';
@@ -12,9 +16,9 @@ export const matchListParamsSchema = z.object({
 	divisionId: z.uuid().optional(),
 	seasonId: z.uuid().optional(),
 	state: lenientList(z.enum(MatchState)).optional(),
-	isBracket: z.stringbool().optional(),
-	hasDate: z.stringbool().optional(),
-	includeEmpty: z.stringbool().optional().default(false),
+	isBracket: z.union([z.stringbool(), z.boolean()]).optional(),
+	hasDate: z.union([z.stringbool(), z.boolean()]).optional(),
+	includeEmpty: z.union([z.stringbool(), z.boolean()]).optional().default(false),
 	page: z.coerce.number().min(0).optional().default(0),
 	pageSize: z.coerce.number().min(1).optional()
 });
@@ -42,7 +46,7 @@ export async function listMatches(user: User | null, params: MatchListParams) {
 		// retrieve one extra to determine if there should be a next page
 		limit: pageSize ? pageSize + 1 : undefined,
 		offset: pageSize ? page * pageSize : undefined,
-		...fullMatchQueryWithContext,
+		...fullMatchWithContextSummaryQuery,
 		where: {
 			AND: [
 				// if includeEmpty is false, filter out matches that have no rosters assigned to them

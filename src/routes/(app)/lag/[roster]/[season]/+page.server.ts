@@ -1,13 +1,18 @@
 import {
-	nestedGroupQuery,
 	memberQuery,
-	fullMatchQueryWithContext,
-	entityQuery
+	fullMatchWithContextSummaryQuery,
+	entityColumns,
+	nestedGroupQuery
 } from '#lib/server/db/helpers.ts';
 import { hiddenGroupFilter } from '#lib/server/db/hidden.js';
 import { db, schema } from '#lib/server/db.ts';
 import { error } from '@sveltejs/kit';
-import { compareMatchDates, getFinalMatch, getRosterPlacement } from '#lib/match.js';
+import {
+	compareMatchDates,
+	getFinalMatch,
+	getRosterPlacement,
+	resolvedMatchToLogical
+} from '#lib/match.js';
 import { and, eq, not, sql } from 'drizzle-orm';
 
 export const load = async ({ params, locals }) => {
@@ -22,11 +27,11 @@ export const load = async ({ params, locals }) => {
 				}
 			}
 		},
-		columns: entityQuery.columns,
+		columns: entityColumns,
 		with: {
 			members: memberQuery,
-			matchesAsA: fullMatchQueryWithContext,
-			matchesAsB: fullMatchQueryWithContext,
+			matchesAsA: fullMatchWithContextSummaryQuery,
+			matchesAsB: fullMatchWithContextSummaryQuery,
 			team: {
 				columns: {},
 				with: {
@@ -37,7 +42,7 @@ export const load = async ({ params, locals }) => {
 						}
 					},
 					rosters: {
-						columns: entityQuery.columns,
+						columns: entityColumns,
 						where: {
 							group: hiddenGroupFilter(locals.user)
 						},
@@ -68,7 +73,11 @@ export const load = async ({ params, locals }) => {
 	const rosterCount = await getRosterCount(rosterInfo.group.division.id);
 
 	const finalMatch = getFinalMatch(matches);
-	const placement = getRosterPlacement(roster.id, rosterCount, finalMatch);
+	const placement = getRosterPlacement(
+		roster.id,
+		rosterCount,
+		finalMatch ? resolvedMatchToLogical(finalMatch) : null
+	);
 
 	return { roster: { ...roster, ...rosterInfo }, matches, placement };
 };

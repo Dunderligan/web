@@ -1,5 +1,5 @@
 import { db } from '#lib/server/db.ts';
-import { nestedBracketQuery, nestedGroupQuery } from '#lib/server/db/helpers.ts';
+import { nestedBracketQuery, nestedGroupSummaryQuery } from '#lib/server/db/helpers.ts';
 import pickBanService from '#lib/server/pick-ban/index.ts';
 import { error } from '@sveltejs/kit';
 
@@ -15,7 +15,7 @@ export const load = async ({ params, depends }) => {
 			applications: {
 				with: {
 					bracket: nestedBracketQuery,
-					group: nestedGroupQuery
+					group: nestedGroupSummaryQuery
 				}
 			}
 		}

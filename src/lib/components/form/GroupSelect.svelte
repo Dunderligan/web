@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { getDivisionsBySeason } from '#lib/remote/season.remote.ts';
+	import { getSeasonOutline } from '#lib/remote/season.remote.ts';
 	import type { SelectItem } from '#lib/types.ts';
 	import Select from '../form/Select.svelte';
 
@@ -16,8 +16,8 @@
 </script>
 
 <div class="grow gap-1 space-y-1">
-	{#await getDivisionsBySeason({ seasonId }) then { divisions }}
-		{@const options = divisions.flatMap((division) => {
+	{#await getSeasonOutline({ seasonId }) then { season }}
+		{@const options = season.divisions.flatMap((division) => {
 			const includeGroups = mode === 'group' || (mode === 'any' && selectedMode === 'group');
 			const includeBrackets = mode === 'bracket' || (mode === 'any' && selectedMode === 'bracket');
 

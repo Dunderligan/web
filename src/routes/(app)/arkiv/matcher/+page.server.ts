@@ -1,5 +1,5 @@
 import { db } from '#lib/server/db.ts';
-import { entityQuery, nestedGroupQuery } from '#lib/server/db/helpers.js';
+import { entityQuery, nestedGroupSummaryQuery } from '#lib/server/db/helpers.js';
 import { listMatches, parseMatchListParams } from '#lib/server/match-list.ts';
 
 export const load = async ({ url, locals }) => {
@@ -9,16 +9,16 @@ export const load = async ({ url, locals }) => {
 	const roster = params.rosterId ? await fetchRoster(params.rosterId) : null;
 	const division = params.divisionId ? await fetchDivision(params.divisionId) : null;
 
-	const query = listMatches(locals.user, params);
+	const { results, hasNextPage } = await listMatches(locals.user, params);
 
-	return { query, params, roster, division };
+	return { matches: results, hasNextPage, params, roster, division };
 };
 
 async function fetchRoster(id: string) {
 	return await db.query.roster.findFirst({
 		where: { id },
 		with: {
-			group: nestedGroupQuery
+			group: nestedGroupSummaryQuery
 		},
 		...entityQuery
 	});

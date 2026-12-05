@@ -1,5 +1,5 @@
 import { db } from '#lib/server/db.ts';
-import { entityQuery, memberQuery, nestedGroupQuery } from '#lib/server/db/helpers.ts';
+import { entityQuery, memberQuery, nestedGroupSummaryQuery } from '#lib/server/db/helpers.ts';
 import { error } from '@sveltejs/kit';
 
 export const GET = async ({ params }) => {
@@ -9,7 +9,7 @@ export const GET = async ({ params }) => {
 			id: params.id
 		},
 		with: {
-			group: nestedGroupQuery,
+			group: nestedGroupSummaryQuery,
 			members: memberQuery,
 			team: {
 				columns: {

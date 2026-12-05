@@ -12,6 +12,7 @@ import type { User } from '#lib/server/db/schema/auth.ts';
 import { decisionInputSchema } from '#lib/schemas.ts';
 import roomEvents from '#lib/server/pick-ban/room-events.ts';
 import { isClosed } from '#lib/pick-ban/util.ts';
+import { listRoomParamsSchema, listRooms } from '#lib/server/pick-ban/list.ts';
 
 /** Yield at least this often so the live query doesn't time out due to inactivity. */
 const ROOM_KEEPALIVE_INTERVAL_MS = 15 * 1000;
@@ -151,6 +152,11 @@ export const resolveResult = command(
 		await pickBanService.resolveResult(roomId, user.id, outcome);
 	}
 );
+
+export const listRoomsQuery = query(listRoomParamsSchema, async (params) => {
+	const { locals } = getRequestEvent();
+	return await listRooms(locals.user, params);
+});
 
 /** Requires a signed-in captain participant of an in-progress room. */
 async function requireActingCaptain(

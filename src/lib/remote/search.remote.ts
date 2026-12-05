@@ -1,7 +1,7 @@
 import { getRequestEvent, query } from '$app/server';
 import cdn from '#lib/cdn.ts';
 import { db } from '#lib/server/db.ts';
-import { entityQuery, nestedGroupQuery } from '#lib/server/db/helpers.ts';
+import { entityQuery, nestedGroupSummaryQuery } from '#lib/server/db/helpers.ts';
 import { hiddenGroupFilter, hiddenSeasonFilter } from '#lib/server/db/hidden.ts';
 import type { User } from '#lib/server/db/schema/auth.ts';
 import overwatch from '#lib/server/overwatch.ts';
@@ -90,7 +90,7 @@ async function searchRosters(query: string, user: User | null): Promise<SearchIt
 		},
 		columns: entityQuery.columns,
 		with: {
-			group: nestedGroupQuery
+			group: nestedGroupSummaryQuery
 		}
 	});
 

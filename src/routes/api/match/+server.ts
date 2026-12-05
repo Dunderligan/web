@@ -2,12 +2,13 @@ import { AuthRole } from '#lib/auth-role.js';
 import { roleGuard } from '#lib/remote/auth.remote.js';
 import { matchSchema } from '#lib/schemas.js';
 import { db, schema } from '#lib/server/db.js';
+import { parseOr400 } from '#lib/server/error.js';
 import { listMatches, parseMatchListParams } from '#lib/server/match-list.js';
 import { error, redirect } from '@sveltejs/kit';
 import z from 'zod';
 
 export const GET = async ({ url, locals }) => {
-	const params = parseMatchListParams(url.searchParams);
+	const params = parseOr400(() => parseMatchListParams(url.searchParams));
 	const matches = await listMatches(locals.user, params);
 	return Response.json(matches);
 };

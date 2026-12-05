@@ -1,7 +1,7 @@
 import { query } from '$app/server';
 import { db } from '#lib/server/db.ts';
-import { nestedGroupQuery } from '#lib/server/db/helpers.ts';
-import type { RosterWithGroup } from '#lib/types.ts';
+import { nestedGroupSummaryQuery } from '#lib/server/db/helpers.ts';
+import type { RosterWithGroupSummary } from '#lib/types.ts';
 import z from 'zod';
 import { roleGuard } from './auth.remote';
 import { AuthRole } from '#lib/auth-role.ts';
@@ -38,12 +38,12 @@ export const queryTeams = query(
 						id: true
 					}
 				},
-				group: nestedGroupQuery
+				group: nestedGroupSummaryQuery
 			}
 		});
 
 		// group the rosters by their team
-		const teams = new Map<string, RosterWithGroup[]>();
+		const teams = new Map<string, RosterWithGroupSummary[]>();
 
 		for (const { team, ...roster } of rosters) {
 			const teamRosters = teams.get(team.id) ?? [];

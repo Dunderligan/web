@@ -1,7 +1,7 @@
 import { RoomStatus } from '#lib/pick-ban/types.ts';
 import z from 'zod';
 import { db } from '../db';
-import { fullMatchQueryWithContext, matchContextFilter } from '../db/helpers';
+import { fullMatchWithContextSummaryQuery, matchContextFilter } from '../db/helpers';
 import { hiddenMatchFilter } from '../db/hidden';
 import type { User } from '../db/schema/auth';
 import { paramsToObject } from '#lib/util.ts';
@@ -11,7 +11,7 @@ export const listRoomParamsSchema = z.object({
 	divisionId: z.uuid().optional(),
 	status: z.array(z.enum(RoomStatus)).optional(),
 	page: z.coerce.number().min(0).optional().default(0),
-	pageSize: z.coerce.number().min(1).optional().default(10)
+	pageSize: z.coerce.number().min(1).nullable().optional().default(10)
 });
 
 export type ListRoomParams = z.infer<typeof listRoomParamsSchema>;
@@ -21,7 +21,7 @@ export function parseListRoomParams(params: URLSearchParams): ListRoomParams {
 }
 
 export async function listRooms(
-	user: User,
+	user: User | null,
 	{ seasonId, divisionId, status, page, pageSize }: ListRoomParams
 ) {
 	const rooms = await db.query.room.findMany({
@@ -30,7 +30,7 @@ export async function listRooms(
 			status: true
 		},
 		with: {
-			match: fullMatchQueryWithContext
+			match: fullMatchWithContextSummaryQuery
 		},
 		where: {
 			match: {
@@ -44,5 +44,8 @@ export async function listRooms(
 		offset: pageSize ? page * pageSize : undefined
 	});
 
-	return rooms;
+	return {
+		results: rooms.slice(0, pageSize ?? undefined),
+		hasNextPage: pageSize ? rooms.length > pageSize : false
+	};
 }

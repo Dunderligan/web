@@ -1,10 +1,9 @@
-import { getFinalMatch, getRosterPlacement } from '#lib/match.ts';
+import { getFinalMatch, getRosterPlacement, resolvedMatchToLogical } from '#lib/match.ts';
 import { db, schema } from '#lib/server/db.ts';
 import {
 	entityQuery,
-	fullMatchQuery,
+	fullMatchWithContextSummaryQuery,
 	memberQuery,
-	nestedBracketQuery,
 	nestedDivisionQuery,
 	nestedGroupQuery
 } from '#lib/server/db/helpers.ts';
@@ -14,11 +13,7 @@ import { error } from '@sveltejs/kit';
 import { eq, inArray, not, sql, and } from 'drizzle-orm';
 
 const finalMatchQuery = {
-	...fullMatchQuery,
-	with: {
-		bracket: nestedBracketQuery,
-		...fullMatchQuery.with
-	},
+	...fullMatchWithContextSummaryQuery,
 	limit: 1,
 	where: {
 		round: {
@@ -110,7 +105,11 @@ export const load = async ({ params, locals }) => {
 
 		const finalMatch = getFinalMatch([...roster.matchesAsA, ...roster.matchesAsB]);
 
-		const placement = getRosterPlacement(roster.id, rosterCount, finalMatch);
+		const placement = getRosterPlacement(
+			roster.id,
+			rosterCount,
+			finalMatch ? resolvedMatchToLogical(finalMatch) : null
+		);
 
 		return {
 			...membership,

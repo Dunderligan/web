@@ -8,7 +8,7 @@
 		matchNote,
 		resolvedMatchToLogical
 	} from '#lib/match.ts';
-	import { MatchSlot, MatchState, type ResolvedMatchWithContext } from '#lib/types.ts';
+	import { MatchSlot, MatchState, type ResolvedMatchWithContextSummary } from '#lib/types.ts';
 	import Icon from '../ui/Icon.svelte';
 	import RosterLogo from '../ui/RosterLogo.svelte';
 	import MatchInfoRow from './MatchInfoRow.svelte';
@@ -20,7 +20,7 @@
 	import type { ClassValue } from 'svelte/elements';
 
 	type Props = {
-		match: ResolvedMatchWithContext;
+		match: ResolvedMatchWithContextSummary;
 		seasonSlug?: string;
 		mainRosterId?: string;
 		hideDivision?: boolean;
