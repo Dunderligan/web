@@ -2,6 +2,7 @@
 	import Icon from '../ui/Icon.svelte';
 	import type { ClassValue } from 'svelte/elements';
 	import Button from '../ui/Button.svelte';
+	import { onDestroy } from 'svelte';
 
 	type Props = {
 		alt: string;
@@ -16,8 +17,15 @@
 
 	let files: FileList | null = $state(null);
 	let loading = $state(false);
+	let error = $state(false);
 
-	const resolvedSrc = $derived(file ? URL.createObjectURL(file) : src);
+	const resolvedSrc = $derived(error ? null : file ? URL.createObjectURL(file) : src);
+
+	onDestroy(() => {
+		if (file && resolvedSrc) {
+			URL.revokeObjectURL(resolvedSrc);
+		}
+	});
 
 	const imageClass: ClassValue = $derived([
 		loading ? 'brightness-50' : 'group-hover:brightness-75',
@@ -39,12 +47,17 @@
 			}
 		}
 	}
+
+	function onerror() {
+		error = true;
+		file = undefined;
+	}
 </script>
 
 <div>
 	<label class="group relative flex size-24 shrink-0 cursor-pointer items-center justify-center">
 		{#if resolvedSrc}
-			<img src={resolvedSrc} class={[imageClass, 'object-contain']} {alt} />
+			<img src={resolvedSrc} class={[imageClass, 'object-contain']} {alt} {onerror} />
 		{:else}
 			<div
 				class={[

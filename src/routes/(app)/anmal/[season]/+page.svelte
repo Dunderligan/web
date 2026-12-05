@@ -37,6 +37,8 @@
 	let invalidMembers = $state(false);
 	let acceptedRules = $state(false);
 
+	let logoTipsOpen = $state(false);
+
 	let submitting = $state(false);
 	let createdDialogOpen = $state(false);
 	let createdId: string | null = $state(null);
@@ -48,6 +50,15 @@
 
 	const storageKey = $derived(`teamSubmission_${season.slug}`);
 	const logoStorageKey = $derived(`${storageKey}_logo`);
+
+	const isValid = $derived.by(
+		() =>
+			acceptedRules &&
+			!invalidMembers &&
+			submission !== 'loading' &&
+			submission.name.trim() &&
+			submission.captainDiscordUsername.trim()
+	);
 
 	async function load() {
 		submission = await get<TeamSubmissionData>(storageKey).then(
@@ -77,9 +88,8 @@
 
 		try {
 			submitting = true;
-			if (!logo) return;
 
-			const logoBuffer = await logo.arrayBuffer();
+			const logoBuffer = logo ? await logo.arrayBuffer() : null;
 
 			submission.name = submission.name.trim();
 
@@ -137,7 +147,7 @@
 
 		<AdminCard title="Laginformation">
 			{#if submission !== 'loading'}
-				<Label label="Lagnamn">
+				<Label label="Lagnamn" column description="Max 50 tecken." required>
 					<InputField
 						type="text"
 						placeholder="Ett fräsigt lagnamn..."
@@ -147,22 +157,36 @@
 					/>
 				</Label>
 
-				<Label label="Logotyp">
+				<Label
+					label="Kaptenens Discord-användarnamn"
+					description="En lagkaptens användarnamn på Discord, som kommer att användas för kommunikation. OBS: Inte visningsnamet!"
+					column
+					required
+				>
+					<InputField
+						type="text"
+						placeholder="Användarnamn..."
+						bind:value={submission.captainDiscordUsername}
+						onchange={saveCtx.setDirty}
+						maxlength={32}
+					/>
+				</Label>
+
+				<Label label="Logotyp" column>
+					{#snippet description()}
+						Valfritt vid första anmälan, men måste finnas innan säsongen drar igång. <button
+							onclick={() => (logoTipsOpen = true)}
+							class="text-accent-600 dark:text-accent-400"
+						>
+							Fler tips för lagloggor</button
+						>.
+					{/snippet}
+
 					<ImageUpload
 						alt="Laglogotyp"
 						bind:file={logo}
 						onFileChanged={saveCtx.setDirty}
 						hideOpenButton
-					/>
-				</Label>
-
-				<Label label="Kaptenens Discord-användarnamn">
-					<InputField
-						type="text"
-						placeholder="Användarnamn (inte visningsnamn)..."
-						bind:value={submission.captainDiscordUsername}
-						onchange={saveCtx.setDirty}
-						maxlength={32}
 					/>
 				</Label>
 			{/if}
@@ -293,10 +317,7 @@
 					label="Skicka in anmälan"
 					kind="primary"
 					icon="ph:paper-plane-tilt"
-					disabled={!acceptedRules ||
-						invalidMembers ||
-						!submission.name.trim() ||
-						!submission.captainDiscordUsername.trim()}
+					disabled={!isValid}
 					loading={submitting}
 					onclick={submit}
 				/>
@@ -343,6 +364,31 @@
 			att gå med själv, samt sprida ordet till dina lagkamrater.
 		</p>
 	{/snippet}
+</Dialog>
+
+<Dialog bind:open={logoTipsOpen} title="Tips för lagloggor" wide>
+	{#snippet description()}
+		Här är några bonustips för lagloggor som kan vara bra att ha i åtanke:
+	{/snippet}
+
+	<ul class="list-inside list-disc font-medium">
+		<li>Loggan bör vara i 1:1-förhållande, d.v.s. fyrkantig.</li>
+		<li>En simpel logga med klara färger funkar bättre, särskilt när den är liten.</li>
+		<li>
+			Ha ingen bakgrund som tar upp hela bilden, håll den isåfall till cirkel eller annan form.
+		</li>
+		<li>
+			En "dålig" handritad målning är oftast mer charmig och lekfull än t.ex. en AI-genererad.
+		</li>
+		<li>
+			Loggan ska fungera på både ljus och mörk bakgrund, så undvik en helt vit eller svart design.
+			Tips är att lägga på en kontrasterande bakgrund eller ramlinje.
+		</li>
+		<li>
+			Det är valfritt, men ofta kan du skippa att ha lagnamn i loggan. Lagnamnet kommer ändå nästan
+			alltid stå på sidan om loggan!
+		</li>
+	</ul>
 </Dialog>
 
 <SaveToast />

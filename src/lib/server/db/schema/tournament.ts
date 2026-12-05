@@ -24,7 +24,8 @@ import {
 	Rank,
 	Role,
 	SocialPlatform,
-	SubmissionStatus
+	SubmissionStatus,
+	type TeamSubmissionData
 } from '../../../types';
 import { user } from './auth';
 import { citext } from '../custom-types';
@@ -284,7 +285,7 @@ export const teamSubmission = pgTable('team_submission', {
 	submittedById: uuid().references(() => user.id, { onDelete: 'set null' }),
 	approvedRosterId: uuid().references(() => roster.id, { onDelete: 'set null' }),
 	name: text().notNull(), // keep a copy of data.name for easier searching and fetching
-	data: jsonb().notNull(),
+	data: jsonb().$type<TeamSubmissionData>().notNull(),
 	createdAt: timestamp().defaultNow().notNull(),
 	editedAt: timestamp(),
 	reviewedAt: timestamp(),

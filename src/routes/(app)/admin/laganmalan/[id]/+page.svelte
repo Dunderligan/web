@@ -21,6 +21,7 @@
 	import {
 		deleteTeamSubmission,
 		editTeamSubmissionData,
+		editTeamSubmissionLogo,
 		reviewTeamSubmission
 	} from '#lib/remote/registration.remote.js';
 	import { ConfirmContext } from '#lib/state/confirm.svelte.ts';
@@ -68,6 +69,7 @@
 	let approveDialogOpen = $state(false);
 
 	let loading = $state(false);
+	let uploadedLogo = $state(false);
 
 	async function onDeleteClicked() {
 		await confirmCtx.confirm({
@@ -96,6 +98,15 @@
 		});
 
 		await refresh();
+	}
+
+	async function uploadLogo(file: File) {
+		const buffer = await file.arrayBuffer();
+		await editTeamSubmissionLogo({
+			id: submission.id,
+			logo: buffer
+		});
+		uploadedLogo = true;
 	}
 
 	async function onApproveClicked() {
@@ -273,10 +284,6 @@
 			/>
 		</Label>
 
-		<Label label="Logotyp">
-			<ImageUpload alt="Laglogotyp" src={cdn.srcUrl(cdn.submissionLogoKey(submission.id))} />
-		</Label>
-
 		<Label label="Lagkaptens Discord-användarnamn">
 			<InputField
 				bind:value={submission.data.captainDiscordUsername}
@@ -284,6 +291,20 @@
 				disabled={!canEdit}
 			/>
 		</Label>
+
+		<Label label="Logotyp">
+			<ImageUpload
+				alt="Laglogotyp"
+				src={cdn.srcUrl(cdn.submissionLogoKey(submission.id))}
+				upload={uploadLogo}
+			/>
+		</Label>
+
+		{#if uploadedLogo}
+			<Notice kind="info">
+				Logotypen har laddats upp! Det kan dröja några minuter innan uppdateringen syns på hemsidan.
+			</Notice>
+		{/if}
 	</div>
 
 	<Button icon="ph:trash" label="Radera anmälan" kind="destructive" onclick={onDeleteClicked} />
