@@ -79,3 +79,4 @@ New contributions are always welcome! Just make sure to follow these:
 - Make sure to target the `dev` branch with your pull request **(important!)**
 - Please contact Dunderligan management if you wish to make larger changes
 - Prefer to split larger PRs into smaller chunks
+- You are allowed to use AI tools to assist you, but fully AI-generated or autonomous PRs are not allowed.
