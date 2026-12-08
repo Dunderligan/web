@@ -32,6 +32,12 @@ const PRESENCE_HEARTBEAT_INTERVAL_MS = 15 * 1000;
 
 export type ConnectionState = 'connected' | 'loading' | 'disconnected';
 
+/**
+ * Client-side reactive state for a pick-ban room.
+ *
+ * This is set once in the root pick-ban component to avoid prop-drilling.
+ * Instead, it's accessed by every child component via `PickBanContext.get()`.
+ */
 export class PickBanContext {
 	static get = get;
 	static set = set;
@@ -43,9 +49,17 @@ export class PickBanContext {
 	match: MatchWithContextSummary;
 	teamAMembers: MemberWithProfile[];
 	teamBMembers: MemberWithProfile[];
+	/**
+	 * A reactive snapshot of the current room state.
+	 * This is hydrated once on page load, then updated from the live query subscription.
+	 */
 	state: RoomSnapshot;
 	user: User | null;
 
+	/**
+	 * A reactive clock that ticks every second, used to display client-side countdowns and deadlines.
+	 * This is not authoritative and may drift from the server time, but is sufficient for UI purposes.
+	 */
 	now: SvelteDate;
 	readyPending = $state(false);
 	decisionPending = $state(false);
@@ -77,6 +91,7 @@ export class PickBanContext {
 		return Math.max(diff, 0);
 	});
 
+	/** The current user's member object, if they are a participant in the match. */
 	userMember = $derived.by(() => {
 		if (!this.user) return null;
 		return this.findMemberByBattletag(this.user.battletag);
@@ -126,13 +141,16 @@ export class PickBanContext {
 		this.now = $state(new SvelteDate());
 
 		if (!this.#roomIsClosed) {
+			// only open or in-progress rooms have a live query subscription;
+			// closed rooms are static and only render from the initial state
 			this.#liveQuery = subscribeToRoom({ roomId: this.roomId });
 		}
 	}
 
 	/**
 	 * Starts the client-only timers: the countdown clock, presence heartbeat and live query listener.
-	 * Returns a cleanup function that should be called when the component is destroyed. Called only on the client.
+	 * Returns a cleanup function that must be called when the component is destroyed.
+	 * Must only be called on the client.
 	 */
 	startClient() {
 		if (this.#destroyed || this.#nowInterval) return () => this.destroy();
@@ -146,6 +164,7 @@ export class PickBanContext {
 			this.now = new SvelteDate();
 		}, 1000);
 
+		// presence is only tracked for participants and rooms in an active state
 		if (this.userIsParticipant && !this.#roomIsClosed) {
 			void this.#sendHeartbeat();
 
@@ -157,6 +176,10 @@ export class PickBanContext {
 		return () => this.destroy();
 	}
 
+	/**
+	 * Stops the timers and unsubscribes from the live query.
+	 * After this is called, the context is no longer functional.
+	 */
 	destroy() {
 		if (this.#destroyed) return;
 		this.#destroyed = true;
@@ -175,7 +198,6 @@ export class PickBanContext {
 
 	async makeDecision(input: DecisionInput) {
 		if (this.decisionPending) return;
-
 		this.decisionPending = true;
 
 		try {
@@ -202,7 +224,6 @@ export class PickBanContext {
 		});
 	}
 
-	/** Presence failures (for example when the room closes) must never break the page. */
 	async #sendHeartbeat() {
 		try {
 			await heartbeatRoom({ roomId: this.roomId });
@@ -211,7 +232,6 @@ export class PickBanContext {
 		}
 	}
 
-	/** Confirms or withdraws readiness for the signed-in captain's own team. */
 	async setReady(ready: boolean) {
 		if (this.readyPending) return;
 
@@ -260,6 +280,9 @@ export class PickBanContext {
 		}
 	}
 
+	/**
+	 * Finds a participating team member by their battletag, if they are on either team.
+	 */
 	findMemberByBattletag(battletag: string): (MemberWithProfile & { slot: MatchSlot }) | null {
 		const key = battletag.toLowerCase();
 
@@ -269,6 +292,7 @@ export class PickBanContext {
 			this.teamBMembers.find((member) => member.player.battletag.toLowerCase() === key) ?? null;
 
 		if (a && b) {
+			// a user may be a player on one team and a manager/coach on the other
 			// prefer player roles over organization roles
 			const aIsPlayer = isPlayerRole(a.role);
 			const bIsPlayer = isPlayerRole(b.role);

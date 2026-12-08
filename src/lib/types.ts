@@ -114,14 +114,35 @@ export enum SubmissionStatus {
 
 /**
  * Base information used to identify seasons, divisions, groups, etc.
- * Often used in nested types from database queries.
- * See the #lib/server/db/helpers.ts file for the equivalent query definition.
+ * See the #lib/server/db/helpers.ts file for the equivalent query definitions.
  */
 export type EntitySummary = {
 	id: string;
 	name: string;
 	slug: string;
 };
+
+/**
+ * Each of the entities below have 5 forms:
+ * - Base/full form: all information about the entity excluding its parent entities.
+ * 	 This closely mimics the rows in the database except for foreign keys (e.g. division's seasonId).
+ *
+ * - Summary: a scaled down version of the base form, only containing the id, name and slug.
+ *   Used to not over-fetch data when querying for nested entities.
+ *
+ * - Nested: a generic type that defines the shape of relationships between entities, e.g. a group has a division,
+ *   which has a season.
+ *
+ * - Nested summary: an alias for a nested type where all entities are in their summary form.
+ *
+ * - Full nested: an alias for a nested type where all entities are in their full form.
+ *
+ * When methods operate on these entities, they should if possible operate on the generic nested types, as
+ * that allows the caller to both use the summary and full forms of the entities as needed. See `flattenGroup`
+ * in #lib/server/db/util.ts for an example of this.
+ *
+ * Corresponding database queries are defined in #lib/server/db/helpers.ts.
+ */
 
 export type SeasonSummary = EntitySummary;
 export type Season = SeasonSummary & {
@@ -153,6 +174,7 @@ export type NestedGroup<S, D, G> = G & {
 export type NestedGroupSummary = NestedGroup<SeasonSummary, DivisionSummary, GroupSummary>;
 export type FullNestedGroup = NestedGroup<Season, Division, Group>;
 
+// Brackets do not have a URL slug.
 export type BracketSummary = Omit<EntitySummary, 'slug'>;
 export type Bracket = BracketSummary & {
 	division: Division;
@@ -205,7 +227,7 @@ export type Social = {
 };
 
 /**
- * All essential match information but without rosters.
+ * All essential match information except for rosters.
  */
 export type MatchWithoutRosters = {
 	id: string;
@@ -218,8 +240,10 @@ export type MatchWithoutRosters = {
 	playedAt: Date | null;
 	scheduledAt: Date | null;
 	vodUrl: string | null;
-	nextMatchId: string | null;
+	/** The round of this match within its bracket. A value of 0 indicates the *final* round, i.e. the grand final. */
 	round: number | null;
+	/** Where the winner of this match advances in a bracket, if anywhere. */
+	nextMatchId: string | null;
 	/** Which lane of the bracket the match belongs to. Only set for bracket matches. */
 	bracketSide: BracketSide | null;
 	/** Where the loser advances in a double-elimination bracket, if anywhere. */
@@ -239,10 +263,9 @@ export type UnresolvedMatch = MatchWithoutRosters & {
 };
 
 /**
- * A match with roster IDs and an order number within its bracket.
+ * A match with roster IDs, and an order number within its bracket.
  */
 export type UnresolvedMatchWithOrder = UnresolvedMatch & {
-	round: number | null;
 	order: number;
 };
 
@@ -254,11 +277,20 @@ export type Match = MatchWithoutRosters & {
 	rosterB: MatchRoster | null;
 };
 
+/**
+ * A match with resolved roster objects including seeds within their division.
+ */
 export type MatchWithSeeds = MatchWithoutRosters & {
 	rosterA: MatchRosterWithSeed | null;
 	rosterB: MatchRosterWithSeed | null;
 };
 
+/**
+ * A resolved match with its associated group and bracket context, along with seeds.
+ *
+ * Generic over the representation of group and bracket, which can be either summary or full forms.
+ * Exactly one of group or bracket should be present, depending on the match type.
+ */
 export type MatchWithSeedsAndContext<S, D, G, B> = MatchWithSeeds & {
 	group: NestedGroup<S, D, G> | null;
 	bracket: NestedBracket<S, D, B> | null;
@@ -286,10 +318,10 @@ export type MatchRosterWithSeed = MatchRoster & {
 };
 
 /**
- * A resolved match with its associated group and bracket context, which
- * by default is the base nested group and brackets.
- *
+ * A resolved match with its associated group and bracket context.
  * Exactly one of group or bracket should be present, depending on the match type.
+ *
+ * Generic over the representation of group and bracket, which can be either summary or full forms.
  */
 export type MatchWithContext<S, D, G, B> = Match & {
 	group: NestedGroup<S, D, G> | null;
@@ -325,7 +357,7 @@ export type BracketWinner = {
 };
 
 export type TournamentState = {
-	season: EntitySummary & { startedAt: Date | null };
+	season: Season;
 } & (
 	| { status: 'ongoing' } // active season
 	| { status: 'offseason'; winners: BracketWinner[] } // season has ended before next registration is published
@@ -435,10 +467,6 @@ export type PlayerCheckin = {
 };
 
 export type MatchLineState = 'hidden' | 'visible' | 'highlighted';
-
-export type KeysWithType<Obj, V> = {
-	[K in keyof Obj]-?: [Obj[K]] extends [V] ? K : never;
-}[keyof Obj];
 
 export type ListedRoom = {
 	id: string;

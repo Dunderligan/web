@@ -6,10 +6,10 @@
 	import Label from '../form/Label.svelte';
 	import RosterSelect from '../admin/RosterSelect.svelte';
 	import DateInput from '../ui/DateInput.svelte';
-	import { Accordion } from 'bits-ui';
 	import Icon from '../ui/Icon.svelte';
 	import { MatchState } from '#lib/types.ts';
 	import Select from '../form/Select.svelte';
+	import Details from '../ui/Details.svelte';
 
 	const rosterCtx = RosterContext.get();
 	const saveCtx = SaveContext.get();
@@ -126,75 +126,61 @@
 			/>
 		</Label>
 
-		<Accordion.Root type="single">
-			<Accordion.Item class="w-full">
-				<Accordion.Trigger
-					class="flex w-full items-center gap-2 rounded-md bg-gray-100 px-4 py-2 text-left font-medium text-gray-800 hover:bg-gray-200 data-[state=open]:rounded-b-none dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800"
-				>
-					<Icon icon="ph:gear-six" class="inline-block" />
-					Fler inställningar
+		<Details label="Fler inställningar" icon="ph:gear-six">
+			{#snippet trigger()}
+				{#if hasAdvancedSetting}
+					<Icon icon="ph:circle-fill" class="text-accent-600" />
+				{/if}
+			{/snippet}
 
-					{#if hasAdvancedSetting}
-						<Icon icon="ph:circle-fill" class="ml-auto text-accent-600" />
-					{/if}
-				</Accordion.Trigger>
-				<Accordion.Content
-					class="space-y-2 rounded-b-md border-x-2 border-b-2 border-gray-100 px-6 py-4 dark:border-gray-800"
-				>
-					<Label label="Status">
-						<Select
-							type="single"
-							class="grow"
-							items={[
-								{ label: 'Walkover', value: MatchState.WALKOVER },
-								{ label: 'Inställd', value: MatchState.CANCELLED }
-							]}
-							placeholder="Ingen"
-							bind:value={
-								() => specialState?.toString(),
-								(v) => (match.state = (v as MatchState) ?? getDefaultState())
-							}
-							onValueChange={saveCtx.setDirty}
-							canClear
-						/>
-					</Label>
+			<Label label="Status">
+				<Select
+					type="single"
+					class="grow"
+					items={[
+						{ label: 'Walkover', value: MatchState.WALKOVER },
+						{ label: 'Inställd', value: MatchState.CANCELLED }
+					]}
+					placeholder="Ingen"
+					bind:value={
+						() => specialState?.toString(),
+						(v) => (match.state = (v as MatchState) ?? getDefaultState())
+					}
+					onValueChange={saveCtx.setDirty}
+					canClear
+				/>
+			</Label>
 
-					<Label label="Draws">
-						<InputField
-							bind:value={match.draws}
-							onchange={saveCtx.setDirty}
-							type="number"
-							placeholder="Antal draws"
-							class="w-1/3"
-						/>
-					</Label>
+			<Label label="Draws">
+				<InputField
+					bind:value={match.draws}
+					onchange={saveCtx.setDirty}
+					type="number"
+					placeholder="Antal draws"
+					class="w-1/3"
+				/>
+			</Label>
 
-					<Label label="VOD">
-						<InputField
-							bind:value={match.vodUrl}
-							onchange={saveCtx.setDirty}
-							placeholder="https://youtube.com/..."
-						/>
-					</Label>
+			<Label label="VOD">
+				<InputField
+					bind:value={match.vodUrl}
+					onchange={saveCtx.setDirty}
+					placeholder="https://youtube.com/..."
+				/>
+			</Label>
 
-					<Label label="Anteckning lag A">
-						<InputField
-							bind:value={match.teamANote}
-							onchange={saveCtx.setDirty}
-							placeholder="..."
-							class="mt-2"
-						/>
-					</Label>
+			<Label label="Anteckning lag A">
+				<InputField
+					bind:value={match.teamANote}
+					onchange={saveCtx.setDirty}
+					placeholder="..."
+					class="mt-2"
+				/>
+			</Label>
 
-					<Label label="Anteckning lag B">
-						<InputField
-							bind:value={match.teamBNote}
-							onchange={saveCtx.setDirty}
-							placeholder="..."
-						/>
-					</Label>
-				</Accordion.Content>
-			</Accordion.Item>
-		</Accordion.Root>
+			<Label label="Anteckning lag B">
+				<InputField bind:value={match.teamBNote} onchange={saveCtx.setDirty} placeholder="..." />
+			</Label>
+		</Details>
 	{/if}
 </Dialog>

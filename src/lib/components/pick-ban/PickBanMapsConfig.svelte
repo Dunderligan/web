@@ -10,6 +10,7 @@
 	import { SaveContext } from '#lib/state/save.svelte.ts';
 	import { capitalize } from '#lib/util.ts';
 	import Select from '../form/Select.svelte';
+	import Details from '../ui/Details.svelte';
 	import AllowedMapsPicker from './AllowedMapsPicker.svelte';
 	import FixedMapsEditor from './FixedMapsEditor.svelte';
 	import PickBanConfigField from './PickBanConfigField.svelte';
@@ -150,5 +151,7 @@
 		boolOverride
 	/>
 
-	<AllowedMapsPicker bind:config {resolvedConfig} {gamemodes} {maps} />
+	<Details icon="ph:map-trifold" label="Hantera tillåtna kartor">
+		<AllowedMapsPicker bind:config {resolvedConfig} {gamemodes} {maps} />
+	</Details>
 {/if}

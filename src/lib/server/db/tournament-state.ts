@@ -1,7 +1,13 @@
 import { matchRoster, matchWinner, matchToLogical } from '#lib/match.ts';
 import type { TournamentState, BracketWinner, Match, NestedBracketSummary } from '#lib/types.ts';
 import { db } from '../db';
-import { divisionOrder, entityQuery, finalMatchQuery, nestedDivisionQuery } from './helpers';
+import {
+	divisionOrder,
+	entityQuery,
+	finalMatchQuery,
+	nestedBracketSummaryQuery,
+	nestedDivisionQuery
+} from './helpers';
 
 export async function fetchTournamentState(): Promise<TournamentState | null> {
 	const data = await queryLatestSeason();
@@ -90,11 +96,6 @@ async function queryLatestSeason() {
 		where: {
 			spinoff: false
 		},
-		columns: {
-			startedAt: true,
-			endedAt: true,
-			...entityQuery.columns
-		},
 		with: {
 			registration: {
 				columns: {
@@ -107,11 +108,7 @@ async function queryLatestSeason() {
 				orderBy: (t) => divisionOrder(t.name),
 				with: {
 					brackets: {
-						columns: {
-							id: true,
-							name: true,
-							format: true
-						},
+						...nestedBracketSummaryQuery,
 						with: {
 							division: nestedDivisionQuery,
 							matches: finalMatchQuery

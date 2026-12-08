@@ -45,6 +45,7 @@ export type RoomParticipant = {
 	member: Member;
 };
 
+/** The full context provided inside a roomMutation. */
 type RoomServerContext = {
 	config: ResolvedPickBanConfig;
 	state: RoomState;
@@ -163,6 +164,11 @@ class PickBanService {
 		return config.enabled;
 	}
 
+	/**
+	 * Retrieves all the applicable pick-ban configs for a match scope.
+	 * This includes the season-global config (if any) and all config applications to the match's bracket, group, and/or round.
+	 * The configs are returned in order of increasing priority, which is what `resolveConfig` expects.
+	 */
 	async getAppliedConfigs(scope: MatchScope): Promise<PickBanConfigRow[]> {
 		const [seasonGlobal, scopedConfigs] = await Promise.all([
 			this.getSeasonGlobalConfig(scope.seasonId),
@@ -172,6 +178,9 @@ class PickBanService {
 		return [...(seasonGlobal ? [seasonGlobal] : []), ...scopedConfigs];
 	}
 
+	/**
+	 * Retrives a season's global pick-ban config that applies to all matches in the season.
+	 */
 	async getSeasonGlobalConfig(seasonId: string): Promise<PickBanConfigRow | null> {
 		const config = await db.query.pickBanConfig.findFirst({
 			where: {
@@ -334,6 +343,9 @@ class PickBanService {
 		roomEvents.close(roomId);
 	}
 
+	/**
+	 * Applies a decision to a room, computed from a closure that receives the full room context.
+	 */
 	async applyDecision(
 		roomId: string,
 		actor: DecisionActor,
@@ -362,6 +374,7 @@ class PickBanService {
 			context.state.maps[updatedMap.index] = updatedMap;
 
 			if (mapDecisionsComplete(context.config, updatedMap)) {
+				// time to play the map
 				this.#clearDeadline(context);
 			} else {
 				this.#advanceDeadline(context);
@@ -425,6 +438,10 @@ class PickBanService {
 		});
 	}
 
+	/**
+	 * Advances the state of a room that isn't currently waiting for an action.
+	 * This happens at the start of the room and after each map is completed.
+	 */
 	async #advanceRoom(tx: Transaction, context: RoomServerContext): Promise<void> {
 		const { config, state, catalog } = context;
 
@@ -438,15 +455,23 @@ class PickBanService {
 			return;
 		}
 
-		// advance to the next map
 		let firstBanSlot: MatchSlot;
 		if (state.maps.length === 0) {
+			// start the first map
 			firstBanSlot = firstMapFirstBanTeam({
 				a: state.teamASeed,
 				b: state.teamBSeed
 			});
 		} else {
 			const prevMap = state.maps[state.currentMapIndex];
+
+			if (!mapDecisionsComplete(config, prevMap) || !prevMap.outcome) {
+				console.warn(
+					'advanceRoom was called but the previous map is not complete; skipping advance.'
+				);
+				return;
+			}
+
 			state.currentMapIndex++;
 			firstBanSlot = nextMapFirstBanTeam(prevMap);
 		}
@@ -477,6 +502,7 @@ class PickBanService {
 		};
 	}
 
+	/** Writes the recorded results of a room to the actual match object. */
 	async #writeMatchResult(tx: Transaction, { config, state, matchId }: RoomServerContext) {
 		const progress = matchProgress(config, state.maps);
 
