@@ -10,9 +10,14 @@
 	import { MatchState } from '#lib/types.ts';
 	import Select from '../form/Select.svelte';
 	import Details from '../ui/Details.svelte';
+	import Button from '../ui/Button.svelte';
+	import { createRoom } from '#lib/remote/pick-ban-admin.remote.ts';
+	import { goto } from '$app/navigation';
 
 	const rosterCtx = RosterContext.get();
 	const saveCtx = SaveContext.get();
+
+	let creatingRoom = $state(false);
 
 	const match = $derived(rosterCtx.editingMatch);
 
@@ -29,6 +34,16 @@
 	);
 
 	const canEditScores = $derived(match?.state !== MatchState.CANCELLED);
+
+	const { canCreateRoom, createRoomDisableReason } = $derived.by(() => {
+		if (match?.state !== MatchState.SCHEDULED) {
+			return { canCreateRoom: false, createRoomDisableReason: 'Matchen är inte planerad' };
+		}
+		if (!match?.rosterAId || !match?.rosterBId) {
+			return { canCreateRoom: false, createRoomDisableReason: 'Båda lagen måste vara satta' };
+		}
+		return { canCreateRoom: true, createRoomDisableReason: null };
+	});
 
 	function getDefaultState() {
 		if (!match) return MatchState.SCHEDULED;
@@ -49,6 +64,20 @@
 			if (!match.playedAt) {
 				match.playedAt = match.scheduledAt;
 			}
+		}
+	}
+
+	async function onCreatePickBanRoom() {
+		if (!match) return;
+
+		creatingRoom = true;
+
+		try {
+			const { roomId } = await createRoom({ matchId: match.id });
+
+			await goto(`/pick-ban/${roomId}`);
+		} finally {
+			creatingRoom = false;
 		}
 	}
 </script>
@@ -181,6 +210,17 @@
 			<Label label="Anteckning lag B">
 				<InputField bind:value={match.teamBNote} onchange={saveCtx.setDirty} placeholder="..." />
 			</Label>
+
+			<Button
+				kind="secondary"
+				class="mt-2"
+				icon="ph:plus"
+				label="Skapa pick-ban rum"
+				loading={creatingRoom}
+				onclick={onCreatePickBanRoom}
+				title={createRoomDisableReason}
+				disabled={!canCreateRoom}
+			/>
 		</Details>
 	{/if}
 </Dialog>

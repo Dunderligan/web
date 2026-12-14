@@ -43,22 +43,22 @@
 	});
 </script>
 
+<div class="justify-self-start font-semibold">
+	<p class="uppercase">
+		MAP {mapNumber}
+		{#if label}
+			— {label}
+		{/if}
+	</p>
+
+	{#if isActing && actionHeading}
+		<Subheading>{actionHeading}</Subheading>
+	{/if}
+</div>
+
 {#if context.nextDecision === null}
 	<PickBanReporter />
 {:else}
-	<div class="justify-self-start font-semibold">
-		<p class="uppercase">
-			MAP {mapNumber}
-			{#if label}
-				— {label}
-			{/if}
-		</p>
-
-		{#if isActing && actionHeading}
-			<Subheading>{actionHeading}</Subheading>
-		{/if}
-	</div>
-
 	{#if context.nextDecision.point === DecisionPoint.BAN_ORDER}
 		{#if isActing}
 			<BanOrderPick />

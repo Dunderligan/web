@@ -78,7 +78,7 @@ class PickBanSweeper {
 			where: {
 				status: RoomStatus.OPEN,
 				createdById: {
-					isNull: true
+					isNull: true // only delete auto-created rooms
 				},
 				match: {
 					scheduledAt: {

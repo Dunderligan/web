@@ -7,6 +7,7 @@
 	import { MediaQuery } from 'svelte/reactivity';
 	import { resolve } from '$app/paths';
 	import Link from '../ui/Link.svelte';
+	import MatchInfoRow from '../match/MatchInfoRow.svelte';
 
 	type Props = {
 		class?: ClassValue;
@@ -20,9 +21,13 @@
 <header
 	class={[
 		classProp,
-		'grid grid-cols-[1fr_auto_1fr] items-center gap-4 rounded-xl border-[3px] border-gray-200 px-4 py-2 lg:py-4 dark:border-gray-900'
+		'grid grid-cols-[1fr_auto_1fr] items-center gap-x-4 rounded-xl border-[3px] border-gray-200 px-4 py-2 lg:py-4 dark:border-gray-900'
 	]}
 >
+	<div class="col-span-full">
+		<MatchInfoRow match={context.match} group={context.group} bracket={context.bracket} center />
+	</div>
+
 	{@render slot({ slot: MatchSlot.A, class: 'flex-row-reverse text-right' })}
 
 	<div class="shrink-0 text-center text-2xl font-semibold lg:text-6xl lg:font-bold">

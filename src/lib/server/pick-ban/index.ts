@@ -30,7 +30,13 @@ import {
 import { MatchSlot, MatchState, type Member, type MatchWithContextSummary } from '#lib/types.ts';
 import { and, eq } from 'drizzle-orm';
 import { db, schema } from '../db';
-import { fullGroupQuery, memberQuery, roomStateQuery, type Transaction } from '../db/helpers';
+import {
+	fullGroupQuery,
+	memberQuery,
+	roomStateQuery,
+	seasonQuery,
+	type Transaction
+} from '../db/helpers';
 import { generateDivisionStandings, getRosterSeed } from '../standings';
 import { error } from '@sveltejs/kit';
 import { publishRoom } from './room-snapshot';
@@ -101,11 +107,7 @@ class PickBanService {
 			},
 			with: {
 				groups: fullGroupQuery,
-				season: {
-					columns: {
-						legacySeeding: true
-					}
-				}
+				season: seasonQuery
 			}
 		});
 

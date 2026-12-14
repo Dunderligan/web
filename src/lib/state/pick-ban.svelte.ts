@@ -106,6 +106,7 @@ export class PickBanContext {
 	});
 
 	group = $derived.by(() => this.match.group ?? null);
+	bracket = $derived.by(() => this.match.bracket ?? null);
 	seasonSlug = $derived.by(() => (this.group ? flattenGroup(this.group).season.slug : null));
 
 	constructor({
