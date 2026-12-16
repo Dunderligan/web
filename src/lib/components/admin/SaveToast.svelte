@@ -1,18 +1,18 @@
 <script lang="ts">
-	import { quartOut } from 'svelte/easing';
 	import Button from '../ui/Button.svelte';
-	import { fly } from 'svelte/transition';
+	import Toast from '../ui/Toast.svelte';
 	import { SaveContext } from '#lib/state/save.svelte.ts';
-	import { Portal } from 'bits-ui';
+	import { extractErrorMessage } from '#lib/util.ts';
 
 	const context = SaveContext.get();
 
 	type SaveState = 'default' | 'success' | 'error' | 'reset';
 
-	let saveState: SaveState = $state('default');
+	let saveState = $state<SaveState>('default');
 	let errorMessage: string | null = $state(null);
 
 	const isShown = $derived(saveState !== 'default' || context.isDirty);
+	const kind = $derived(saveState === 'reset' ? 'default' : saveState);
 
 	const text = $derived.by(() => {
 		switch (saveState) {
@@ -37,20 +37,7 @@
 		} catch (e) {
 			console.error('Error saving context:', e);
 
-			if (e instanceof Error) {
-				errorMessage = e.message;
-			} else if (
-				e &&
-				typeof e === 'object' &&
-				'body' in e &&
-				typeof e.body === 'object' &&
-				e.body &&
-				'message' in e.body
-			) {
-				errorMessage = String(e.body.message);
-			} else {
-				errorMessage = String(e);
-			}
+			errorMessage = extractErrorMessage(e);
 
 			saveState = 'error';
 			hideAfter(2000);
@@ -77,40 +64,25 @@
 
 <svelte:window {onkeydown} />
 
-<Portal>
-	{#if isShown}
-		<div
-			transition:fly={{ y: 10, duration: 150, easing: quartOut }}
-			class={[
-				(saveState == 'default' || saveState === 'reset') &&
-					'border-gray-100 bg-white text-gray-600 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300',
-				saveState == 'success' &&
-					'border-green-100 bg-green-50 text-green-700 dark:border-green-800 dark:bg-green-950 dark:text-green-300',
-				saveState == 'error' &&
-					'border-red-100 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-200',
-				'fixed bottom-8 left-1/2 z-20 flex h-16 w-full max-w-3xl translate-x-[-50%] items-center gap-2 rounded-xl border pr-4 pl-8 text-lg font-semibold shadow-sm'
-			]}
-		>
-			<span class="mr-auto"> {text} </span>
+<Toast open={isShown} {kind}>
+	<span class="mr-auto"> {text} </span>
 
-			{#if saveState === 'default'}
-				<Button
-					label="Återställ"
-					kind="tertiary"
-					onclick={ondiscardclick}
-					loading={context.discarding}
-					disabled={context.saving}
-				/>
+	{#if saveState === 'default'}
+		<Button
+			label="Återställ"
+			kind="tertiary"
+			onclick={ondiscardclick}
+			loading={context.discarding}
+			disabled={context.saving}
+		/>
 
-				<Button
-					icon="ph:floppy-disk"
-					label="Spara"
-					kind="primary"
-					onclick={onsaveclick}
-					loading={context.saving}
-					disabled={context.discarding}
-				/>
-			{/if}
-		</div>
+		<Button
+			icon="ph:floppy-disk"
+			label="Spara"
+			kind="primary"
+			onclick={onsaveclick}
+			loading={context.saving}
+			disabled={context.discarding}
+		/>
 	{/if}
-</Portal>
+</Toast>

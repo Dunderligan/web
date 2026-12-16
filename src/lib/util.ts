@@ -261,3 +261,20 @@ export function formatRole(role: Role): string {
 			return 'Manager';
 	}
 }
+
+export function extractErrorMessage(error: unknown): string {
+	if (error instanceof Error) {
+		return error.message;
+	}
+	if (
+		error &&
+		typeof error === 'object' &&
+		'body' in error &&
+		typeof error.body === 'object' &&
+		error.body &&
+		'message' in error.body
+	) {
+		return String(error.body.message);
+	}
+	return String(error);
+}

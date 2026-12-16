@@ -268,15 +268,20 @@ export function rosterSeasonFilter(seasonId: string) {
 
 export function matchContextFilter({
 	seasonId,
-	divisionId
+	divisionId,
+	bracketId,
+	groupId
 }: {
 	seasonId?: string;
 	divisionId?: string;
+	bracketId?: string;
+	groupId?: string;
 }) {
 	return {
 		OR: [
 			{
 				group: {
+					id: groupId,
 					division: {
 						id: divisionId,
 						season: {
@@ -287,6 +292,7 @@ export function matchContextFilter({
 			},
 			{
 				bracket: {
+					id: bracketId,
 					division: {
 						id: divisionId,
 						season: {

@@ -17,16 +17,21 @@ export type PresenceParticipant = {
 
 /** Ephemeral presence and readiness for a single room. */
 export interface PresenceStore {
-	/** Registers or refreshes a participant. A participant that was not connected starts out not ready. */
-	heartbeat(roomId: string, participant: PresenceParticipant): Promise<void>;
+	/**
+	 * Registers or refreshes a participant. A participant that was not connected starts out not ready.
+	 *
+	 * Returns whether this caused a change to the room's observable presence, e.g. a new participant joined.
+	 * The return value may be optimistic and return false positives, but never false negatives.
+	 */
+	heartbeat(roomId: string, participant: PresenceParticipant): Promise<boolean>;
 	/** Removes a participant immediately, e.g. when they leave the room. */
-	leave(roomId: string, userId: string): Promise<void>;
+	leave(roomId: string, userId: string): Promise<boolean>;
 	/** Records or withdraws a participant's readiness. The participant must already be connected. */
-	setReady(roomId: string, userId: string, ready: boolean): Promise<void>;
+	setReady(roomId: string, userId: string, ready: boolean): Promise<boolean>;
 	/** The participants that are currently connected, including their readiness. */
 	list(roomId: string): Promise<RoomPresence>;
 	/** Discards all presence for a room. */
-	clear(roomId: string): Promise<void>;
+	clear(roomId: string): Promise<boolean>;
 }
 
 type InMemoryEntry = {
@@ -46,7 +51,7 @@ export class InMemoryPresenceStore implements PresenceStore {
 		this.#now = now;
 	}
 
-	async heartbeat(roomId: string, participant: PresenceParticipant): Promise<void> {
+	async heartbeat(roomId: string, participant: PresenceParticipant): Promise<boolean> {
 		const room = this.#getRoom(roomId);
 		const existing = room.get(participant.userId);
 		const isNewConnection = !existing || existing.expiresAt <= this.#now();
@@ -56,17 +61,22 @@ export class InMemoryPresenceStore implements PresenceStore {
 			expiresAt: this.#now() + this.#ttlMs,
 			ready: isNewConnection ? false : existing.ready
 		});
+
+		return isNewConnection;
 	}
 
-	async leave(roomId: string, userId: string): Promise<void> {
-		this.#rooms.get(roomId)?.delete(userId);
+	async leave(roomId: string, userId: string): Promise<boolean> {
+		const room = this.#rooms.get(roomId);
+		if (!room) return false;
+		return room.delete(userId);
 	}
 
-	async setReady(roomId: string, userId: string, ready: boolean): Promise<void> {
+	async setReady(roomId: string, userId: string, ready: boolean): Promise<boolean> {
 		const entry = this.#rooms.get(roomId)?.get(userId);
-		if (!entry || entry.expiresAt <= this.#now()) return;
+		if (!entry || entry.expiresAt <= this.#now()) return false;
 
 		entry.ready = ready;
+		return true;
 	}
 
 	async list(roomId: string): Promise<RoomPresence> {
@@ -90,8 +100,8 @@ export class InMemoryPresenceStore implements PresenceStore {
 		return { members };
 	}
 
-	async clear(roomId: string): Promise<void> {
-		this.#rooms.delete(roomId);
+	async clear(roomId: string): Promise<boolean> {
+		return this.#rooms.delete(roomId);
 	}
 
 	#getRoom(roomId: string): Map<string, InMemoryEntry> {
@@ -116,41 +126,50 @@ export class RedisPresenceStore implements PresenceStore {
 		this.#now = now;
 	}
 
-	async heartbeat(roomId: string, participant: PresenceParticipant): Promise<void> {
+	async heartbeat(roomId: string, participant: PresenceParticipant): Promise<boolean> {
 		const presenceKey = this.#presenceKey(roomId);
 
-		// A heartbeat after the previous one expired is a fresh connection: readiness starts over.
 		const previousScore = await this.#client.zScore(presenceKey, participant.userId);
+
+		const now = this.#now();
+		const isNewConnection = previousScore === null || previousScore <= now;
 
 		await this.#client
 			.multi()
 			.hSet(this.#metaKey(roomId), participant.userId, JSON.stringify(participant))
-			.zAdd(presenceKey, { score: this.#now() + this.#ttlMs, value: participant.userId })
+			.zAdd(presenceKey, { score: now + this.#ttlMs, value: participant.userId })
 			.exec();
 
-		if (previousScore === null || previousScore <= this.#now()) {
+		if (isNewConnection) {
+			// make sure the pariticipant is marked as unready, even if they were previously ready but disconnected
 			await this.#client.sRem(this.#readyKey(roomId), participant.userId);
 		}
+
+		return isNewConnection;
 	}
 
-	async leave(roomId: string, userId: string): Promise<void> {
+	async leave(roomId: string, userId: string): Promise<boolean> {
 		await this.#client
 			.multi()
 			.zRem(this.#presenceKey(roomId), userId)
 			.hDel(this.#metaKey(roomId), userId)
 			.sRem(this.#readyKey(roomId), userId)
 			.exec();
+
+		return true;
 	}
 
-	async setReady(roomId: string, userId: string, ready: boolean): Promise<void> {
+	async setReady(roomId: string, userId: string, ready: boolean): Promise<boolean> {
 		const score = await this.#client.zScore(this.#presenceKey(roomId), userId);
-		if (score === null || score <= this.#now()) return;
+		if (score === null || score <= this.#now()) return false;
 
 		if (ready) {
 			await this.#client.sAdd(this.#readyKey(roomId), userId);
 		} else {
 			await this.#client.sRem(this.#readyKey(roomId), userId);
 		}
+
+		return true;
 	}
 
 	async list(roomId: string): Promise<RoomPresence> {
@@ -190,12 +209,14 @@ export class RedisPresenceStore implements PresenceStore {
 		return { members };
 	}
 
-	async clear(roomId: string): Promise<void> {
+	async clear(roomId: string): Promise<boolean> {
 		await this.#client.del([
 			this.#presenceKey(roomId),
 			this.#metaKey(roomId),
 			this.#readyKey(roomId)
 		]);
+
+		return true;
 	}
 
 	#presenceKey(roomId: string): string {

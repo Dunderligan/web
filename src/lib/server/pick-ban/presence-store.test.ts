@@ -116,4 +116,37 @@ describe('InMemoryPresenceStore', () => {
 
 		expect(await store.list('room')).toEqual({ members: [] });
 	});
+
+	it('returns false when leaving a room that does not exist', async () => {
+		const { store } = createStore();
+
+		const result = await store.leave('nonexistent-room', captainA.userId);
+
+		expect(result).toBe(false);
+	});
+
+	it('returns false when setting readiness for a participant that is not connected', async () => {
+		const { store } = createStore();
+
+		const result = await store.setReady('room', captainA.userId, true);
+
+		expect(result).toBe(false);
+	});
+
+	it('returns true when heartbeating a participant that is not connected', async () => {
+		const { store, advance } = createStore();
+
+		const resultBeforeAdding = await store.heartbeat('room', captainA);
+		expect(resultBeforeAdding).toBe(true);
+
+		advance(500);
+
+		const result = await store.heartbeat('room', captainA);
+		expect(result).toBe(false);
+
+		advance(1_001);
+
+		const resultAfterExpiry = await store.heartbeat('room', captainA);
+		expect(resultAfterExpiry).toBe(true);
+	});
 });

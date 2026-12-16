@@ -10,13 +10,14 @@
 	import Button from '#lib/components/ui/Button.svelte';
 	import Chip from '#lib/components/ui/Chip.svelte';
 	import Dropdown from '#lib/components/ui/Dropdown.svelte';
+	import Toast from '#lib/components/ui/Toast.svelte';
 	import { matchDivision } from '#lib/match.js';
-	import { RoomStatus } from '#lib/pick-ban/types.js';
 	import { isClosed } from '#lib/pick-ban/util.js';
 	import { cancelRoom, deleteRoom } from '#lib/remote/pick-ban-admin.remote.js';
 	import { ConfirmContext } from '#lib/state/confirm.svelte.js';
 	import { PickBanContext } from '#lib/state/pick-ban.svelte.js';
 	import type { ChipColor, DropdownItem } from '#lib/types.js';
+	import { extractErrorMessage } from '#lib/util.js';
 	import { onMount } from 'svelte';
 
 	let { data } = $props();
@@ -34,7 +35,8 @@
 			roomId: data.roomId,
 			teamAMembers: data.teamAMembers,
 			teamBMembers: data.teamBMembers,
-			user: data.user
+			user: data.user,
+			onActionError: onError
 		})
 	);
 
@@ -42,6 +44,8 @@
 	const confirmCtx = ConfirmContext.get();
 
 	let infoOpen = $state(false);
+	let errorMessage = $state<string | null>(null);
+	let errorTimeout: ReturnType<typeof setTimeout> | null = null;
 
 	const rosterA = $derived(context.match.rosterA);
 	const rosterB = $derived(context.match.rosterB);
@@ -58,7 +62,10 @@
 
 	onMount(() => {
 		const destroy = context.startClient();
-		return destroy;
+		return () => {
+			destroy();
+			if (errorTimeout) clearTimeout(errorTimeout);
+		};
 	});
 
 	const adminDropdownItems = $derived.by(() => {
@@ -105,6 +112,15 @@
 			}
 		});
 	}
+
+	function onError(error: unknown) {
+		errorMessage = extractErrorMessage(error);
+		if (errorTimeout) clearTimeout(errorTimeout);
+		errorTimeout = setTimeout(() => {
+			errorMessage = null;
+			errorTimeout = null;
+		}, 4000);
+	}
 </script>
 
 <Meta
@@ -122,7 +138,7 @@
 			</Dropdown>
 		{/if}
 
-		{#if context.status !== RoomStatus.CANCELLED && context.status !== RoomStatus.FINISHED}
+		{#if !isClosed(context.status)}
 			<Chip class="ml-auto" {...connectionChipProps} />
 		{/if}
 	</div>
@@ -132,3 +148,7 @@
 
 <PickBanInfoDialog bind:open={infoOpen} />
 <ConfirmDialog />
+
+<Toast open={errorMessage !== null} kind="error">
+	<span class="mr-auto">Ett fel uppstod: {errorMessage}</span>
+</Toast>

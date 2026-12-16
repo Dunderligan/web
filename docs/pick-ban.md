@@ -47,31 +47,3 @@ In the interface, the override behavior is controlled via a checkbox to the left
 <img src="../assets/pick-ban-2.png" alt="Scoped configuration" />
 
 ## Architecture
-
-The pick-ban system is split into a pure shared rule engine, PostgreSQL persistence, a transactional server service, ephemeral presence, a live snapshot stream, and a background sweeper.
-
-```
-Client (Svelte context)
-  ├─ commands (ready, decision, report, heartbeat) ──▶ Remote functions
-  │                                                      ├─ Presence store (Redis / memory)
-  │                                                      └─ PickBanService (DB tx + row lock)
-  │                                                             │
-  └─ live query subscription ◀── In-process event bus ◀─────────┘ (on commit)
-
-Background sweeper (5s loop) ──▶ auto-create rooms / delete idle rooms / timeout fallbacks
-```
-
-### Data flow
-
-1. **Room creation**: A room is created automatically by the sweeper 15 minutes before a scheduled match (or manually by an admin). At creation, the resolved configuration and both teams' seeds are snapshotted onto the `room` row so later config or standings edits cannot alter history.
-2. **Presence & ready check**: While a room is `open`, connected team members send periodic heartbeats stored ephemerally in Redis (or in-memory in single-instance setups). Once a connected captain from each team confirms readiness, the room transitions to `in_progress` and opens the first map.
-3. **Decisions & reporting**: Captain actions are sent via remote commands, validated against the shared rule engine inside a `SELECT ... FOR UPDATE` transaction with a monotonic version check, and persisted to `room_map`, `room_decision`, and `room_report`. After committing, the server broadcasts the updated room snapshot to connected viewers.
-4. **Completion**: When both captains agree on a map result (or an admin resolves a dispute), the room either advances to the next map or closes as `finished` and writes the final score back to the `match` table.
-
-### Key modules
-
-- **Shared rule engine (`src/lib/pick-ban/`)**: Side-effect-free logic shared by server and client for config merging, first-ban order, map/hero eligibility, decision progression, fallback selection, and match win conditions.
-- **Database schema (`src/lib/server/db/schema/pick-ban.ts`)**: Catalog (`gamemode`, `map`), configuration (`pick_ban_config`, `applied_pick_ban_config`), and room state (`room`, `room_map`, `room_decision`, `room_report`), enforcing at most one active room per match.
-- **Server state & live updates (`src/lib/server/pick-ban/`, `src/lib/remote/pick-ban*.remote.ts`)**: Handles room mutations, Redis/in-memory presence, and SvelteKit `query.live` subscriptions backed by an in-process pub/sub bus (`room-events.ts`) that coalesces snapshots.
-- **Background sweeper (`src/lib/server/pick-ban/sweeper.ts`)**: Started in `src/hooks.server.ts`; polls every 5 seconds to auto-create upcoming rooms, remove auto-created rooms left idle for 60 minutes, and apply random eligible fallback decisions on expired deadlines.
-- **Client (`src/routes/(app)/pick-ban/[id]/`, `src/lib/state/pick-ban.svelte.ts`)**: SSR loads the initial state and catalogs; the client opens the live subscription, runs local countdown/heartbeat timers, and derives UI state directly from the shared rule engine.

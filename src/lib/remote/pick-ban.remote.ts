@@ -18,7 +18,13 @@ const ROOM_KEEPALIVE_INTERVAL_MS = 15 * 1000;
 /** Registers or refreshes the signed-in viewer's presence in a room. */
 export const heartbeatRoom = command(z.object({ roomId: z.uuid() }), async ({ roomId }) => {
 	const { participant } = await requireParticipant(roomId);
-	await presence.heartbeat(roomId, participantToPresence(participant));
+	const result = await presence.heartbeat(roomId, participantToPresence(participant));
+
+	if (result) {
+		// the heartbeat caused a change to the room's presence,
+		// publish it so subscribers see the change immediately
+		await publishRoom(roomId);
+	}
 });
 
 /** Removes the signed-in viewer from a room's presence when they leave the page. */
@@ -68,7 +74,7 @@ export const setRoomReady = command(
 		);
 
 		if (readySlots.size < 2) {
-			// simiarly, publish room to broadcast presence
+			// similarly, publish room to broadcast presence
 			// startRoom publishes internally, so only do it here to avoid duplicate events
 			await publishRoom(roomId);
 		} else {

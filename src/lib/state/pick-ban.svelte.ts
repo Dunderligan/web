@@ -55,14 +55,14 @@ export class PickBanContext {
 	 */
 	state: RoomSnapshot;
 	user: User | null;
+	onActionError?: (error: unknown) => void;
 
 	/**
-	 * A reactive clock that ticks every second, used to display client-side countdowns and deadlines.
+	 * A reactive clock that ticks forward every second, used to display client-side countdowns and deadlines.
 	 * This is not authoritative and may drift from the server time, but is sufficient for UI purposes.
 	 */
 	now: SvelteDate;
-	readyPending = $state(false);
-	decisionPending = $state(false);
+	actionPending = $state(false);
 
 	#nowInterval: NodeJS.Timeout | null = null;
 	#heartbeatInterval: NodeJS.Timeout | null = null;
@@ -118,7 +118,8 @@ export class PickBanContext {
 		teamAMembers,
 		teamBMembers,
 		initialState,
-		user
+		user,
+		onActionError
 	}: {
 		roomId: string;
 		catalog: RuleCatalog;
@@ -129,6 +130,7 @@ export class PickBanContext {
 		teamBMembers: MemberWithProfile[];
 		initialState: RoomSnapshot;
 		user: User | null;
+		onActionError?: (error: unknown) => void;
 	}) {
 		this.roomId = roomId;
 		this.catalog = catalog;
@@ -139,6 +141,8 @@ export class PickBanContext {
 		this.teamBMembers = teamBMembers;
 		this.state = $state(initialState);
 		this.user = user;
+		this.onActionError = onActionError;
+
 		this.now = $state(new SvelteDate());
 
 		if (!this.#roomIsClosed) {
@@ -198,31 +202,27 @@ export class PickBanContext {
 	}
 
 	async makeDecision(input: DecisionInput) {
-		if (this.decisionPending) return;
-		this.decisionPending = true;
-
-		try {
-			await makeDecision({
-				roomId: this.roomId,
-				decision: input
-			});
-		} finally {
-			this.decisionPending = false;
-		}
+		await this.#action(async () => await makeDecision({ roomId: this.roomId, decision: input }));
 	}
 
 	async submitReport(outcome: MapOutcome) {
-		await submitReport({
-			roomId: this.roomId,
-			outcome
-		});
+		await this.#action(
+			async () =>
+				await submitReport({
+					roomId: this.roomId,
+					outcome
+				})
+		);
 	}
 
 	async resolveResult(outcome: MapOutcome) {
-		await resolveResult({
-			outcome,
-			roomId: this.roomId
-		});
+		await this.#action(
+			async () =>
+				await resolveResult({
+					outcome,
+					roomId: this.roomId
+				})
+		);
 	}
 
 	async #sendHeartbeat() {
@@ -234,14 +234,22 @@ export class PickBanContext {
 	}
 
 	async setReady(ready: boolean) {
-		if (this.readyPending) return;
+		await this.#action(async () => await setRoomReady({ roomId: this.roomId, ready }));
+	}
 
-		this.readyPending = true;
+	async #action(action: () => Promise<void>): Promise<boolean> {
+		if (this.actionPending) return false;
+		this.actionPending = true;
 
 		try {
-			await setRoomReady({ roomId: this.roomId, ready });
+			await action();
+			return true;
+		} catch (error) {
+			console.error('Error in PickBanContext action:', error);
+			this.onActionError?.(error);
+			return false;
 		} finally {
-			this.readyPending = false;
+			this.actionPending = false;
 		}
 	}
 

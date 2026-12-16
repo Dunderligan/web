@@ -52,7 +52,7 @@
 			kind={context.userTeamReady ? 'secondary' : 'primary'}
 			icon={context.userTeamReady ? 'ph:arrow-counter-clockwise' : 'ph:check'}
 			label={context.userTeamReady ? 'Ångra redo' : 'Vi är redo'}
-			loading={context.readyPending}
+			loading={context.actionPending}
 			onclick={() => void context.setReady(!context.userTeamReady)}
 		/>
 	</div>
