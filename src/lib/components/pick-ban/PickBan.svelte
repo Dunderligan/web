@@ -5,7 +5,7 @@
 	import PickBanMembersList from './PickBanMembersList.svelte';
 	import { MatchSlot } from '#lib/types.ts';
 	import PickBanHistory from './PickBanHistory.svelte';
-	import PickBanState from './PickBanState.svelte';
+	import RoomState from './RoomState.svelte';
 
 	type Props = {
 		class?: ClassValue;
@@ -26,7 +26,7 @@
 
 	<PickBanMembersList slot={MatchSlot.A} />
 
-	<PickBanState class="col-span-full row-start-3 lg:col-span-1 lg:row-auto" />
+	<RoomState class="col-span-full row-start-3 lg:col-span-1 lg:row-auto" />
 
 	<PickBanMembersList slot={MatchSlot.B} />
 

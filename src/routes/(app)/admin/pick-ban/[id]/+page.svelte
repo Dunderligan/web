@@ -8,7 +8,7 @@
 	import IntegerInput from '#lib/components/form/IntegerInput.svelte';
 	import Select from '#lib/components/form/Select.svelte';
 	import PickBanConfigField from '#lib/components/pick-ban/PickBanConfigField.svelte';
-	import PickBanMapsConfig from '#lib/components/pick-ban/PickBanMapsConfig.svelte';
+	import MapsEditor from '#lib/components/pick-ban/MapsEditor.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Notice from '#lib/components/ui/Notice.svelte';
 	import { PickBanConfigError, resolveConfig, validateConfig } from '#lib/pick-ban/config.js';
@@ -149,7 +149,7 @@
 {/if}
 
 <AdminCard title="Kartor">
-	<PickBanMapsConfig bind:config {resolvedConfig} maps={data.maps} gamemodes={data.gamemodes} />
+	<MapsEditor bind:config {resolvedConfig} maps={data.maps} gamemodes={data.gamemodes} />
 </AdminCard>
 
 <AdminCard title="Inställningar">

@@ -2,6 +2,8 @@
 
 The pick-ban feature allows teams to pick maps and ban heroes on the site in a live room. Previously, this was informally handled by the team captains via Overwatch lobby chat, and logged manually in the Discord server.
 
+Note that the system is optional; if the two teams agree, they may choose to do map picking and hero banning in the "traditional" way. The website simply serves as a more beginner-friendly and traceable alternative for those who want it.
+
 ## Ruleset
 
 The pick-ban rules are similar to those used in official Overwatch tournaments such as the Overwatch Championship Series (OWCS). In short, each map is picked by a team from a map pool (or alternatively a fixed order of maps). Before each map, each team is allowed to ban one hero that neither of the teams can use for that map.
@@ -25,8 +27,9 @@ Map picks abide these rules:
 - The map pool may be constrained in these ways:
   - Only a subset of maps may be allowed.
   - The gamemodes may be constrained to a smaller set.
-  - Gamemodes previously picked in the match may be disallowed. Here, the first game may have a fixed gamemode. If a match goes long enough that all gamemodes are used, they are refreshed and all gamemodes become available again.
-- In some cases, the map pool is fixed per game in a match. In this case, no map selection should be offered.
+  - Gamemodes previously picked in the match may be disallowed. If a match goes long enough that all gamemodes are used, they are refreshed and all gamemodes become available again.
+  - The first game may have a fixed gamemode.
+- In some cases, the map pool is fixed per game in a match.
 
 The available maps and gamemode restrictions may vary by bracket, group and match round.
 </details>
@@ -47,3 +50,16 @@ In the interface, the override behavior is controlled via a checkbox to the left
 <img src="../assets/pick-ban-2.png" alt="Scoped configuration" />
 
 ## Architecture
+
+The architecture and data flow between server and client is summarized in this chart:
+
+![Architecture Flowchart](../assets/pick-ban-architecture.png)
+
+From lowest to highest level:
+- **RoomEventBus** (`$lib/server/room-events.ts`) holds an event channel for each active room. Upon committing a room change, the `PickBanService` publishes a change to the event bus, notifying listeners that then forward the changes to connected clients.
+- **PickBanService** (`$lib/server/pick-ban/index.ts`) is a server-side service that handles the business logic of creating, updating and deleting rooms. Any modifications of the room state must go through here (see the `mutateRoom` method).
+- **PickBanSweeper** (`$lib/server/pick-ban/sweeper.ts`) contains a persistent loop that runs tasks every 5 seconds. It's started by an init hook in `hooks.server.ts` and runs during the entire server process. Its tasks include auto-creating rooms for scheduled matches, cleaning up inactive auto-created rooms and applying fallback decisions after a deadline is missed.
+- **Remote commands** (`$lib/remote/pick-ban.remote.ts`) provide the interface for clients to modify the room state. This includes presence heartbeats, setting team readiness and submitting decisions and reports. They are mostly thin wrappers over methods on the service.
+- **subscribeToRoom** is a remote live query that lives next to the commands. It's the main point where clients receive the room state. By subscribing to the event bus, it's able to yield a new value each time a room mutation goes through instead of relying on polling.
+- **PickBanContext** (`$lib/state/pick-ban.svelte.ts`) holds all client-side state for a room, updating it live by listening to `subscribeToRoom`, as well as wrapper methods over the remote commands. It's shared with every component via Svelte contexts. It receives the initial room state via the page's load function, along with extra data that is not transmitted with each room update, such as the team members, room config and catalog.
+- The **UI** (`$lib/components/pick-ban`) is rooted in `PickBan.svelte`. Each sub-component gets the room state from the context's **PickBanContext** instead of prop-drilling down from the root component. The sub-components themselves contain barely any state, instead they render based on the `PickBanContext` and its various `$derived`s.

@@ -2,10 +2,10 @@
 	import { RoomStatus } from '#lib/pick-ban/index.ts';
 	import { PickBanContext } from '#lib/state/pick-ban.svelte.ts';
 	import type { ClassValue } from 'svelte/elements';
-	import PickBanCancelledState from './PickBanCancelledState.svelte';
-	import PickBanFinishedState from './PickBanFinishedState.svelte';
-	import PickBanInProgressState from './PickBanInProgressState.svelte';
-	import PickBanOpenState from './PickBanOpenState.svelte';
+	import CancelledState from './CancelledState.svelte';
+	import FinishedState from './FinishedState.svelte';
+	import InProgressState from './InProgressState.svelte';
+	import OpenState from './OpenState.svelte';
 
 	type Props = {
 		class?: ClassValue;
@@ -23,12 +23,12 @@
 	]}
 >
 	{#if context.status === RoomStatus.CANCELLED}
-		<PickBanCancelledState />
+		<CancelledState />
 	{:else if context.status === RoomStatus.FINISHED}
-		<PickBanFinishedState />
+		<FinishedState />
 	{:else if context.status === RoomStatus.IN_PROGRESS}
-		<PickBanInProgressState />
+		<InProgressState />
 	{:else if context.status === RoomStatus.OPEN}
-		<PickBanOpenState />
+		<OpenState />
 	{/if}
 </div>
