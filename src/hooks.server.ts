@@ -77,7 +77,33 @@ const preloadFonts: Handle = async ({ event, resolve }) => {
 	});
 };
 
-export const handle: Handle = sequence(handleAuth, guardAdminPages, preloadFonts);
+/**
+ * Marks SSE responses (live queries) as `no-transform` so reverse proxies and CDNs don't
+ * compress them. Compression buffers the stream and prevents events from reaching clients.
+ */
+const noTransformStreams: Handle = async ({ event, resolve }) => {
+	const response = await resolve(event);
+
+	if (!response.headers.get('content-type')?.startsWith('text/event-stream')) {
+		return response;
+	}
+
+	const headers = new Headers(response.headers);
+	headers.set('cache-control', 'private, no-store, no-transform');
+
+	return new Response(response.body, {
+		status: response.status,
+		statusText: response.statusText,
+		headers
+	});
+};
+
+export const handle: Handle = sequence(
+	handleAuth,
+	guardAdminPages,
+	preloadFonts,
+	noTransformStreams
+);
 
 export const init: ServerInit = async () => {
 	await initDb();

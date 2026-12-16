@@ -14,6 +14,10 @@ The Dockerfile builds and runs the Node binary. In production the database and o
 
 The Docker Compose file is on the other hand used to quickly set up a local environment with the aformentioned services, but doesn't run the app itself.
 
+## Streaming and compression
+
+Live queries (used by pick-ban) are served as server-sent events. Reverse proxies and CDNs must not buffer or compress these responses, or updates will not reach clients until the connection closes. The app sends `Cache-Control: no-transform` on SSE responses to opt out of compression in Caddy and Cloudflare, but if streams still stall, check the proxy configuration (for example, `encode` in Caddy and Cloudflare response compression / body buffering rules).
+
 ## Continuous integration
 
 Every push and pull request runs the [`ci` workflow](../.github/workflows/ci.yml), which type-checks, lints and tests the project (`pnpm check`, `pnpm lint` and `pnpm test`).
