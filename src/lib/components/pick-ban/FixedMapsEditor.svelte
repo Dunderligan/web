@@ -70,7 +70,7 @@
 		<AdminEmptyNotice
 			hideCreateButton={config.fixedMapIds === null}
 			oncreateclick={() => (addFixedMapOpen = true)}
-			>Inga kartor har lagts till i kartpoolen.</AdminEmptyNotice
+			>Inga kartor har lagts till än.</AdminEmptyNotice
 		>
 	{:else}
 		<Table

@@ -29,7 +29,7 @@
 	function formatMapType(type: PickBanMapType) {
 		switch (type) {
 			case PickBanMapType.FIXED:
-				return 'Fast kartordning';
+				return 'Förutbestämd ordning';
 			case PickBanMapType.POOL:
 				return 'Väljs av lagen';
 		}
