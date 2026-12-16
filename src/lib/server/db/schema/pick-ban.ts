@@ -145,7 +145,7 @@ export const room = pgTable(
 			.notNull()
 			.references(() => match.id, { onDelete: 'cascade' }),
 		status: roomStatusEnum().notNull().default(RoomStatus.OPEN),
-		/** Incremented in the same transaction as every committed state change. */
+		/** A monotically increasing counter that is bumped for each transaction that modifies any part of the room state. */
 		version: integer().notNull().default(0),
 		/** A snapshot of the configuration at room creation, so that config edits cannot rewrite history. */
 		configSnapshot: jsonb().$type<ResolvedPickBanConfig>().notNull(),

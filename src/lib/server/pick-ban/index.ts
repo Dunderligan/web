@@ -572,6 +572,7 @@ class PickBanService {
 		await this.#upsertRoomState(tx, prevState, context.state);
 	}
 
+	/** Updates the state of a room in the database. */
 	async #upsertRoomState(
 		tx: Transaction,
 		prevState: RoomState,
@@ -616,6 +617,7 @@ class PickBanService {
 				const prevDecision = prevMap?.decisions.find((d) => d.point === newDecision.point);
 
 				if (!prevDecision) {
+					// decisions are append-only; we never update existing ones
 					await tx.insert(schema.roomDecision).values({ ...newDecision, roomMapId: mapId });
 				}
 			}
@@ -624,12 +626,14 @@ class PickBanService {
 				const prevReport = prevMap?.reports.find((r) => r.slot === newReport.slot);
 
 				if (!prevReport) {
+					// reports are also appen-only
 					await tx.insert(schema.roomReport).values({ ...newReport, roomMapId: mapId });
 				}
 			}
 		}
 	}
 
+	/** Fetches the entire RoomServerContext for a given room from the database. */
 	async #retrieveRoomContext(tx: Transaction, roomId: string): Promise<RoomServerContext> {
 		const [roomData, heroes, maps] = await Promise.all([
 			tx.query.room.findFirst({

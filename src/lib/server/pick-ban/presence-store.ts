@@ -1,8 +1,6 @@
-import type { createClient } from 'redis';
 import type { MatchSlot } from '#lib/types.ts';
 import type { RoomPresence, RoomPresenceMember } from '#lib/pick-ban/index.ts';
-
-type RedisClient = ReturnType<typeof createClient>;
+import type { RedisClient } from '../redis';
 
 /** How long a heartbeat keeps a participant connected. */
 export const PRESENCE_TTL_MS = 45 * 1000;

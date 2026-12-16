@@ -1,7 +1,6 @@
 import type { GameProfile, GameProfileEntry, GameProfileEntryWithDate } from '#lib/types.ts';
-import { REDIS_URL } from '$app/env/private';
-import { createClient } from 'redis';
 import z from 'zod';
+import redis, { type RedisClient } from './redis';
 
 const apiProfileSchema = z.object({
 	isPublic: z.boolean(),
@@ -134,23 +133,19 @@ class OverwatchProfiles {
 	}
 }
 
-async function connectRedis(): Promise<Cache> {
-	const redis = createClient({ url: REDIS_URL });
-	redis.on('error', (err) => console.error('Redis Client Error', err));
-	await redis.connect();
-
+function createRedisCache(client: RedisClient): Cache {
 	return {
 		get: async (key: string) => {
-			const value = await redis.get(key);
+			const value = await client.get(key);
 			if (!value) return null;
 
 			return JSON.parse(value) as CacheRow;
 		},
 		set: async (key: string, value: CacheRow) => {
-			await redis.set(key, JSON.stringify(value));
+			await client.set(key, JSON.stringify(value));
 		},
 		delete: async (key: string) => {
-			await redis.del(key);
+			await client.del(key);
 		}
 	};
 }
@@ -174,10 +169,10 @@ const REFRESH_INTERVAL = 1000 * 60 * 60 * 24; // 24 hours
 
 let cache: Cache;
 
-if (REDIS_URL) {
-	cache = await connectRedis();
+if (redis) {
+	cache = createRedisCache(redis);
 } else {
-	console.warn('REDIS_URL not set, using in-memory cache for Overwatch profile info.');
+	console.warn('Redis not initialized, using in-memory cache for Overwatch profile info.');
 	cache = createInMemoryCache();
 }
 

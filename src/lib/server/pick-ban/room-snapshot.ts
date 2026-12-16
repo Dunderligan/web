@@ -37,23 +37,24 @@ export async function getRoomSnapshot(
 	return { ...room, presence: presenceState };
 }
 
+/**
+ * Publishes a room snapshot to all subscribers.
+ *
+ * If the room has been closed or deleted, the event channel is closed and all subscribers disconnected.
+ *
+ * This should be called after each room and precense modification to ensure subscribers receive the latest state.
+ */
 export async function publishRoom(roomId: string): Promise<void> {
 	if (!roomEvents.hasSubscribers(roomId)) return;
 
 	const snapshot = await getRoomSnapshot(roomId);
 	if (snapshot) {
-		publishRoomSnapshot(snapshot);
+		roomEvents.publish(snapshot.id, snapshot);
+
+		if (isClosed(snapshot.status)) {
+			roomEvents.close(snapshot.id);
+		}
 	} else {
 		roomEvents.close(roomId);
-	}
-}
-
-export async function publishRoomSnapshot(snapshot: RoomSnapshot): Promise<void> {
-	if (!roomEvents.hasSubscribers(snapshot.id)) return;
-
-	roomEvents.publish(snapshot.id, snapshot);
-
-	if (isClosed(snapshot.status)) {
-		roomEvents.close(snapshot.id);
 	}
 }
