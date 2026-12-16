@@ -2,6 +2,8 @@ import { type RoomSnapshot } from '#lib/pick-ban/index.ts';
 import { isClosed } from '#lib/pick-ban/util.ts';
 import { db } from '../db';
 import { roomStateQuery } from '../db/helpers';
+import { hiddenMatchFilter } from '../db/hidden';
+import type { User } from '../db/schema/auth';
 import presence from './presence';
 import roomEvents from './room-events';
 
@@ -10,12 +12,21 @@ import roomEvents from './room-events';
  *
  * Returns `null` when the room has been deleted, which lets subscribers close
  * their streams instead of keeping stale state.
+ *
+ * User is passed to filter out hidden matches for non-admin users.
+ * Passing undefined means no filtering which is used server-side when publishing rooms.
  */
-export async function getRoomSnapshot(roomId: string): Promise<RoomSnapshot | null> {
+export async function getRoomSnapshot(
+	roomId: string,
+	user?: User | null
+): Promise<RoomSnapshot | null> {
+	const matchFilter = user === undefined ? undefined : hiddenMatchFilter(user);
+
 	const room = await db.query.room.findFirst({
 		...roomStateQuery,
 		where: {
-			id: roomId
+			id: roomId,
+			match: matchFilter
 		}
 	});
 
@@ -31,12 +42,18 @@ export async function publishRoom(roomId: string): Promise<void> {
 
 	const snapshot = await getRoomSnapshot(roomId);
 	if (snapshot) {
-		roomEvents.publish(roomId, snapshot);
-
-		if (isClosed(snapshot.status)) {
-			roomEvents.close(roomId);
-		}
+		publishRoomSnapshot(snapshot);
 	} else {
 		roomEvents.close(roomId);
+	}
+}
+
+export async function publishRoomSnapshot(snapshot: RoomSnapshot): Promise<void> {
+	if (!roomEvents.hasSubscribers(snapshot.id)) return;
+
+	roomEvents.publish(snapshot.id, snapshot);
+
+	if (isClosed(snapshot.status)) {
+		roomEvents.close(snapshot.id);
 	}
 }

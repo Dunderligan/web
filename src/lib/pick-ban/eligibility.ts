@@ -99,14 +99,9 @@ export function computeMapEligibility(input: MapEligibilityInput): MapEligibilit
 		);
 	}
 
-	if (mapIndex === 0 && config.firstGamemodeId) {
-		applyEligibilityRule(
-			remaining,
-			result,
-			MapEligibility.INVALID_FIRST_GAMEMODE,
-			(entry) => entry.gamemodeId !== config.firstGamemodeId
-		);
-	}
+	// compute the available gamemodes before filtering out picked maps
+	// this makes sure the gamemode cycle is unaffected by a restrictive map pool
+	const availableGamemodes = new Set(remaining.map((entry) => entry.gamemodeId));
 
 	const pickedMapIds = new Set(
 		maps.map((map) => map.mapId).filter((mapId): mapId is string => mapId !== null)
@@ -116,9 +111,15 @@ export function computeMapEligibility(input: MapEligibilityInput): MapEligibilit
 		pickedMapIds.has(entry.id)
 	);
 
-	if (config.restrictUsedGamemodes) {
-		const allGamemodes = new Set(catalog.map((entry) => entry.gamemodeId));
-		const used = usedGamemodesSinceRefresh(maps.slice(0, -1), catalog, allGamemodes);
+	if (mapIndex === 0 && config.firstGamemodeId) {
+		applyEligibilityRule(
+			remaining,
+			result,
+			MapEligibility.INVALID_FIRST_GAMEMODE,
+			(entry) => entry.gamemodeId !== config.firstGamemodeId
+		);
+	} else if (config.restrictUsedGamemodes) {
+		const used = usedGamemodesSinceRefresh(maps.slice(0, -1), catalog, availableGamemodes);
 
 		// Once every gamemode in the pool has been used, the cycle resets. `used` is empty in
 		// that case, so no gamemode is filtered out.

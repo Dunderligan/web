@@ -24,14 +24,22 @@ export interface PresenceStore {
 	 * The return value may be optimistic and return false positives, but never false negatives.
 	 */
 	heartbeat(roomId: string, participant: PresenceParticipant): Promise<boolean>;
-	/** Removes a participant immediately, e.g. when they leave the room. */
+	/**
+	 * Removes a participant immediately, e.g. when they leave the room.
+	 *
+	 * Returns whether this caused a change. See heartbeat() for details.
+	 * */
 	leave(roomId: string, userId: string): Promise<boolean>;
-	/** Records or withdraws a participant's readiness. The participant must already be connected. */
+	/**
+	 * Records or withdraws a participant's readiness. The participant must already be connected.
+	 *
+	 * Returns whether this caused a change. See heartbeat() for details.
+	 */
 	setReady(roomId: string, userId: string, ready: boolean): Promise<boolean>;
 	/** The participants that are currently connected, including their readiness. */
 	list(roomId: string): Promise<RoomPresence>;
-	/** Discards all presence for a room. */
-	clear(roomId: string): Promise<boolean>;
+	/**  Discards all presence for a room. */
+	clear(roomId: string): Promise<void>;
 }
 
 type InMemoryEntry = {
@@ -100,8 +108,8 @@ export class InMemoryPresenceStore implements PresenceStore {
 		return { members };
 	}
 
-	async clear(roomId: string): Promise<boolean> {
-		return this.#rooms.delete(roomId);
+	async clear(roomId: string): Promise<void> {
+		this.#rooms.delete(roomId);
 	}
 
 	#getRoom(roomId: string): Map<string, InMemoryEntry> {
@@ -209,14 +217,12 @@ export class RedisPresenceStore implements PresenceStore {
 		return { members };
 	}
 
-	async clear(roomId: string): Promise<boolean> {
+	async clear(roomId: string): Promise<void> {
 		await this.#client.del([
 			this.#presenceKey(roomId),
 			this.#metaKey(roomId),
 			this.#readyKey(roomId)
 		]);
-
-		return true;
 	}
 
 	#presenceKey(roomId: string): string {

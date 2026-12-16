@@ -221,9 +221,19 @@
 				{disabled}
 				onValueChange={saveCtx.setDirty}
 			/>
+		{/snippet}
+	</PickBanConfigField>
 
+	<PickBanConfigField
+		label={resolvedConfig.winCondition === WinCondition.FIXED_MAPS ? 'Antal kartor' : 'Poänggräns'}
+		bind:config
+		{resolvedConfig}
+		overrideKey="mapCount"
+		valueKey="mapCount"
+	>
+		{#snippet children({ disabled, value })}
 			<IntegerInput
-				bind:value={() => resolvedConfig.mapCount, (v) => (config.mapCount = v)}
+				bind:value={() => value, (v) => (config.mapCount = v)}
 				placeholder="Antal kartor"
 				{disabled}
 				onValueChange={saveCtx.setDirty}

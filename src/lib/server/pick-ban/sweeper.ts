@@ -3,6 +3,8 @@ import { MatchState } from '#lib/types.ts';
 import { db } from '../db';
 import { fullMatchWithContextSummaryQuery } from '../db/helpers';
 import pickBanService from '.';
+import { publishRoom } from './room-snapshot';
+import roomEvents from './room-events';
 
 class PickBanSweeper {
 	#sweepIntervalMillis: number = 5 * 1000; // 5 seconds
@@ -14,7 +16,8 @@ class PickBanSweeper {
 		const jobs = [
 			{ name: 'autoCreateRooms', fn: () => this.#autoCreateRooms() },
 			{ name: 'autoDeleteInactiveRooms', fn: () => this.#autoDeleteInactiveRooms() },
-			{ name: 'applyDeadlineDecisions', fn: () => this.#applyDeadlineDecisions() }
+			{ name: 'applyDeadlineDecisions', fn: () => this.#applyDeadlineDecisions() },
+			{ name: 'publishRooms', fn: () => this.#publishRooms() }
 		];
 
 		while (true) {
@@ -48,13 +51,9 @@ class PickBanSweeper {
 					gte: minStartTime,
 					lte: maxStartTime
 				},
-				// exclude matches that already have a non-cancelled room
+				// exclude matches that already have a room
 				NOT: {
-					rooms: {
-						status: {
-							notIn: [RoomStatus.CANCELLED]
-						}
-					}
+					rooms: true
 				}
 			}
 		});
@@ -98,8 +97,6 @@ class PickBanSweeper {
 	}
 
 	async #applyDeadlineDecisions() {
-		const now = new Date();
-
 		const rooms = await db.query.room.findMany({
 			columns: {
 				id: true,
@@ -108,21 +105,42 @@ class PickBanSweeper {
 			where: {
 				status: RoomStatus.IN_PROGRESS,
 				nextDeadlineAt: {
-					lte: now
+					lte: new Date()
 				}
 			}
 		});
 
 		for (const room of rooms) {
 			try {
-				await this.applyDeadlineDecision(room.id, room.version);
+				await this.#applyDeadlineDecision(room.id, room.version);
 			} catch (error) {
 				console.error(`Error applying deadline decision for room ${room.id}:`, error);
 			}
 		}
 	}
 
-	private async applyDeadlineDecision(roomId: string, version: number) {
+	async #publishRooms() {
+		const rooms = await db.query.room.findMany({
+			columns: {
+				id: true,
+				version: true
+			},
+			where: {
+				status: {
+					in: [RoomStatus.OPEN, RoomStatus.IN_PROGRESS]
+				}
+			}
+		});
+
+		for (const room of rooms) {
+			const latestPublished = roomEvents.latest(room.id);
+			if (!latestPublished || latestPublished.version < room.version) {
+				await publishRoom(room.id);
+			}
+		}
+	}
+
+	async #applyDeadlineDecision(roomId: string, version: number) {
 		await pickBanService.applyDecision(
 			roomId,
 			{ type: 'automatic' },

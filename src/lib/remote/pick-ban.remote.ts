@@ -18,9 +18,9 @@ const ROOM_KEEPALIVE_INTERVAL_MS = 15 * 1000;
 /** Registers or refreshes the signed-in viewer's presence in a room. */
 export const heartbeatRoom = command(z.object({ roomId: z.uuid() }), async ({ roomId }) => {
 	const { participant } = await requireParticipant(roomId);
-	const result = await presence.heartbeat(roomId, participantToPresence(participant));
+	const changed = await presence.heartbeat(roomId, participantToPresence(participant));
 
-	if (result) {
+	if (changed) {
 		// the heartbeat caused a change to the room's presence,
 		// publish it so subscribers see the change immediately
 		await publishRoom(roomId);
@@ -35,7 +35,11 @@ export const leaveRoom = command(z.object({ roomId: z.uuid() }), async ({ roomId
 	const participant = await pickBanService.getRoomParticipant(roomId, locals.user);
 	if (!participant) return;
 
-	await presence.leave(roomId, participant.userId);
+	const changed = await presence.leave(roomId, participant.userId);
+
+	if (changed) {
+		await publishRoom(roomId);
+	}
 });
 
 /**
@@ -86,7 +90,9 @@ export const setRoomReady = command(
 export const subscribeToRoom = query.live(
 	z.object({ roomId: z.uuid() }),
 	async function* ({ roomId }) {
-		let latestSnapshot = await getRoomSnapshot(roomId);
+		const { locals } = getRequestEvent();
+
+		let latestSnapshot = await getRoomSnapshot(roomId, locals.user);
 		if (!latestSnapshot || isClosed(latestSnapshot?.status)) {
 			return;
 		}
