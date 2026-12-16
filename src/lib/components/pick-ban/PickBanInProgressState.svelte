@@ -44,7 +44,7 @@
 </script>
 
 <div class="justify-self-start font-semibold">
-	<p class="uppercase">
+	<p>
 		MAP {mapNumber}
 		{#if label}
 			— {label}

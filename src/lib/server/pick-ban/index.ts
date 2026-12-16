@@ -39,7 +39,7 @@ import {
 } from '../db/helpers';
 import { generateDivisionStandings, getRosterSeed } from '../standings';
 import { error } from '@sveltejs/kit';
-import { publishRoom } from './room-snapshot';
+import { publishRoomState } from './room-snapshot';
 import presence from './presence';
 import roomEvents from './room-events';
 
@@ -540,7 +540,7 @@ class PickBanService {
 			await this.applyRoomMutation(tx, roomId, (context) => mutate(context, tx));
 		});
 
-		await publishRoom(roomId);
+		await publishRoomState(roomId);
 	}
 
 	async applyRoomMutation(

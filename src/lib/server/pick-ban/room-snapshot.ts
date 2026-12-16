@@ -44,7 +44,7 @@ export async function getRoomSnapshot(
  *
  * This should be called after each room and precense modification to ensure subscribers receive the latest state.
  */
-export async function publishRoom(roomId: string): Promise<void> {
+export async function publishRoomState(roomId: string): Promise<void> {
 	if (!roomEvents.hasSubscribers(roomId)) return;
 
 	const snapshot = await getRoomSnapshot(roomId);

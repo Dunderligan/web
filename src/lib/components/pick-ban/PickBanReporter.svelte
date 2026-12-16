@@ -5,11 +5,19 @@
 	import { matchRoster, matchSlots } from '#lib/match.ts';
 	import RosterLogo from '../ui/RosterLogo.svelte';
 	import Button from '../ui/Button.svelte';
-	import { MapOutcome, RoomMapReportState } from '#lib/pick-ban/index.ts';
-	import { slotToOutcome } from '#lib/pick-ban/util.ts';
+	import {
+		DecisionPoint,
+		MapOutcome,
+		RoomMapReportState,
+		type HeroCatalogEntry
+	} from '#lib/pick-ban/index.ts';
+	import { bannedHeroId, decisionAt, slotToOutcome } from '#lib/pick-ban/util.ts';
 	import Waiting from './Waiting.svelte';
 	import { page } from '$app/state';
 	import { isAdmin } from '#lib/auth-role.ts';
+	import MapImage from '../ui/MapImage.svelte';
+	import GamemodeBadge from '../ui/GamemodeBadge.svelte';
+	import BannedHero from './BannedHero.svelte';
 
 	type Props = {
 		class?: ClassValue;
@@ -17,9 +25,11 @@
 
 	let { class: classProp }: Props = $props();
 
+	let overriddenMapLength = $state(false);
+
 	const context = PickBanContext.get();
 
-	const MAP_LENGTH_THRESHOLD = 1000 * 60; // 1 minute
+	const MAP_LENGTH_THRESHOLD = 1000 * 60 * 3; // 3 minutes
 
 	const decisionsCompletedAt = $derived(context.currentMap?.decisionsCompletedAt);
 	const timeSinceMapStart = $derived(
@@ -32,6 +42,27 @@
 	);
 
 	const userIsAdmin = $derived(isAdmin(page.data.user?.role));
+
+	const pickedMap = $derived.by(() => {
+		const mapId = context.currentMap?.mapId;
+		if (!mapId) return null;
+		return context.catalog.maps.find((map) => map.id === mapId) ?? null;
+	});
+
+	const pickedMapGamemode = $derived.by(() => {
+		if (!pickedMap) return null;
+		return context.gamemodes.find((gamemode) => gamemode.id === pickedMap.gamemodeId) ?? null;
+	});
+
+	const bannedHeroes = $derived.by(() => {
+		const map = context.currentMap;
+		if (!map) return [];
+
+		return [DecisionPoint.FIRST_BAN, DecisionPoint.SECOND_BAN]
+			.map((point) => bannedHeroId(decisionAt(map, point)))
+			.map((heroId) => (heroId ? context.catalog.heroes.find((hero) => hero.id === heroId) : null))
+			.filter((hero): hero is HeroCatalogEntry => hero !== null && hero !== undefined);
+	});
 </script>
 
 {#snippet description(text: string)}
@@ -42,13 +73,23 @@
 
 <div class={[classProp, 'w-full max-w-md']}>
 	{#if reportState === RoomMapReportState.PENDING}
-		{#if timeSinceMapStart < MAP_LENGTH_THRESHOLD}
+		{#if !overriddenMapLength && timeSinceMapStart < MAP_LENGTH_THRESHOLD}
 			<Subheading>Dags att spela!</Subheading>
 
 			{#if context.userIsCaptain}
-				{@render description(
-					'Kom tillbaka hit efter kartan för att rapportera resultatet. Lycka till!'
-				)}
+				{@render description('Kom tillbaka hit efter kartan för att rapportera resultatet.')}
+			{/if}
+
+			{@render mapSummary()}
+
+			{#if userIsAdmin || context.userIsCaptain}
+				<Button
+					class="mt-8"
+					kind="secondary"
+					icon="ph:check-square-offset"
+					label="Redan klara?"
+					onclick={() => (overriddenMapLength = true)}
+				/>
 			{/if}
 		{:else if context.userIsParticipant && teamHasSubmitted}
 			<Waiting text="Väntar på att motståndarlaget ska rapportera sitt resultat..." />
@@ -119,5 +160,33 @@
 			label="Oavgjort"
 			onclick={() => onSubmit(MapOutcome.DRAW)}
 		/>
+	</div>
+{/snippet}
+
+{#snippet mapSummary()}
+	<div class="mt-3 flex flex-wrap items-center justify-center gap-4">
+		{#if pickedMap}
+			<div>
+				<span class="mb-1">Karta</span>
+
+				<div class="relative">
+					<MapImage map={pickedMap} class="h-20 rounded-md object-cover" />
+
+					{#if pickedMapGamemode}
+						<GamemodeBadge gamemode={pickedMapGamemode} class="absolute -right-1 -bottom-1" />
+					{/if}
+				</div>
+			</div>
+		{/if}
+
+		<div>
+			<span class="mb-1">Bans</span>
+
+			<div class="flex flex-wrap gap-2">
+				{#each bannedHeroes as hero (hero.id)}
+					<BannedHero {hero} />
+				{/each}
+			</div>
+		</div>
 	</div>
 {/snippet}

@@ -3,8 +3,9 @@ import { MatchState } from '#lib/types.ts';
 import { db } from '../db';
 import { fullMatchWithContextSummaryQuery } from '../db/helpers';
 import pickBanService from '.';
-import { publishRoom } from './room-snapshot';
+import { publishRoomState } from './room-snapshot';
 import roomEvents from './room-events';
+import presence from './presence';
 
 class PickBanSweeper {
 	#sweepIntervalMillis: number = 5 * 1000; // 5 seconds
@@ -133,9 +134,19 @@ class PickBanSweeper {
 		});
 
 		for (const room of rooms) {
-			const latestPublished = roomEvents.latest(room.id);
-			if (!latestPublished || latestPublished.version < room.version) {
-				await publishRoom(room.id);
+			const last = roomEvents.latest(room.id);
+			if (!last || last.version < room.version) {
+				// room was updated but not published, do a full publish
+				await publishRoomState(room.id);
+				continue;
+			}
+
+			// check if presence has changed since last publish, which is not tied to room versioning
+			const newPresence = await presence.list(room.id);
+
+			if (JSON.stringify(last.presence) !== JSON.stringify(newPresence)) {
+				// publish only a partial update, skipping the room state database query
+				roomEvents.publish(room.id, { ...last, presence: newPresence });
 			}
 		}
 	}

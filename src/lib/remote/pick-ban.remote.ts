@@ -1,7 +1,7 @@
 import { command, getRequestEvent, query } from '$app/server';
 import z from 'zod';
 import pickBanService, { type RoomParticipant } from '#lib/server/pick-ban/index.ts';
-import { getRoomSnapshot, publishRoom } from '#lib/server/pick-ban/room-snapshot.ts';
+import { getRoomSnapshot, publishRoomState } from '#lib/server/pick-ban/room-snapshot.ts';
 import { error } from '@sveltejs/kit';
 import { MapOutcome, RoomStatus, type DecisionActor } from '#lib/pick-ban/index.ts';
 import presence from '#lib/server/pick-ban/presence.ts';
@@ -23,7 +23,7 @@ export const heartbeatRoom = command(z.object({ roomId: z.uuid() }), async ({ ro
 	if (changed) {
 		// the heartbeat caused a change to the room's presence,
 		// publish it so subscribers see the change immediately
-		await publishRoom(roomId);
+		await publishRoomState(roomId);
 	}
 });
 
@@ -38,7 +38,7 @@ export const leaveRoom = command(z.object({ roomId: z.uuid() }), async ({ roomId
 	const changed = await presence.leave(roomId, participant.userId);
 
 	if (changed) {
-		await publishRoom(roomId);
+		await publishRoomState(roomId);
 	}
 });
 
@@ -68,7 +68,7 @@ export const setRoomReady = command(
 
 		if (!ready) {
 			// publish room so presence changes are reflected immediately
-			await publishRoom(roomId);
+			await publishRoomState(roomId);
 			return;
 		}
 
@@ -80,7 +80,7 @@ export const setRoomReady = command(
 		if (readySlots.size < 2) {
 			// similarly, publish room to broadcast presence
 			// startRoom publishes internally, so only do it here to avoid duplicate events
-			await publishRoom(roomId);
+			await publishRoomState(roomId);
 		} else {
 			await pickBanService.startRoom(roomId);
 		}
@@ -100,6 +100,7 @@ export const subscribeToRoom = query.live(
 		yield latestSnapshot;
 
 		const subscriber = roomEvents.subscribe(roomId);
+
 		try {
 			while (true) {
 				const keepalive = new Promise<void>((resolve) =>

@@ -10,8 +10,8 @@
 	import { outcomeToSlot, pickedMapId, bannedHeroId } from '#lib/pick-ban/util.ts';
 	import { PickBanContext } from '#lib/state/pick-ban.svelte.ts';
 	import { fly } from 'svelte/transition';
+	import BannedHero from './BannedHero.svelte';
 	import GamemodeBadge from '../ui/GamemodeBadge.svelte';
-	import HeroPortrait from '../ui/HeroPortrait.svelte';
 	import Icon from '../ui/Icon.svelte';
 	import MapImage from '../ui/MapImage.svelte';
 	import RosterLogo from '../ui/RosterLogo.svelte';
@@ -79,15 +79,7 @@
 				{@const hero = heroById(bannedHeroId(entry.decision))}
 
 				{#if hero}
-					<div class="relative">
-						<HeroPortrait {hero} size="sm" />
-
-						<span
-							class="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full bg-red-100 text-red-800 shadow-sm dark:bg-red-900/60 dark:text-red-100"
-						>
-							<Icon icon="ph:prohibit" />
-						</span>
-					</div>
+					<BannedHero {hero} />
 
 					<div>
 						<span class="font-semibold">

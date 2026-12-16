@@ -19,7 +19,7 @@
 		const mapCount = config.mapCount;
 
 		if (config.winCondition === WinCondition.FIRST_TO) {
-			return `Först till ${mapCount} ${mapCount === 1 ? 'karta' : 'kartor'}`;
+			return `Först till ${mapCount} poäng`;
 		}
 
 		return `Bäst av ${mapCount} ${mapCount === 1 ? 'karta' : 'kartor'}`;

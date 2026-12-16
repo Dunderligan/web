@@ -34,7 +34,10 @@ export interface PresenceStore {
 	 * Returns whether this caused a change. See heartbeat() for details.
 	 */
 	setReady(roomId: string, userId: string, ready: boolean): Promise<boolean>;
-	/** The participants that are currently connected, including their readiness. */
+	/**
+	 * The participants that are currently connected, including their readiness
+	 * The results are ordered by userId for stable serialization and comparison.
+	 */
 	list(roomId: string): Promise<RoomPresence>;
 	/**  Discards all presence for a room. */
 	clear(roomId: string): Promise<void>;
@@ -103,7 +106,7 @@ export class InMemoryPresenceStore implements PresenceStore {
 
 		if (room.size === 0) this.#rooms.delete(roomId);
 
-		return { members };
+		return normalizePresence({ members });
 	}
 
 	async clear(roomId: string): Promise<void> {
@@ -212,7 +215,7 @@ export class RedisPresenceStore implements PresenceStore {
 			members.push({ ...(JSON.parse(raw) as PresenceParticipant), ready: readyIds.has(userId) });
 		}
 
-		return { members };
+		return normalizePresence({ members });
 	}
 
 	async clear(roomId: string): Promise<void> {
@@ -234,4 +237,14 @@ export class RedisPresenceStore implements PresenceStore {
 	#readyKey(roomId: string): string {
 		return `pick-ban:ready:${roomId}`;
 	}
+}
+
+function comparePresenceMembers(a: RoomPresenceMember, b: RoomPresenceMember): number {
+	return a.userId.localeCompare(b.userId);
+}
+
+function normalizePresence(presence: RoomPresence): RoomPresence {
+	return {
+		members: [...presence.members].sort(comparePresenceMembers)
+	};
 }

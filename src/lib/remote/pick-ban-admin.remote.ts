@@ -69,18 +69,7 @@ export const updatePickBanConfig = command(
 
 		const normalized = normalizeValues(values);
 
-		// const scope = configRowToMapScope(config);
-		// const applicableConfigs = await pickBanService.getConfigsByScope(scope);
-		// const parentConfigs = applicableConfigs.filter((c) => c.id !== config.id);
-
-		// try {
-		// 	resolveConfig(scope, [{ id, ...scope, ...normalized }, ...parentConfigs]);
-		// } catch (err) {
-		// 	if (err instanceof InvalidPickBanConfigError) {
-		// 		throw error(400, 'Invalid pick-ban config.');
-		// 	}
-		// 	throw err;
-		// }
+		// TODO: find some way to do validation here based on where the config is applied
 
 		const [updatedConfig] = await db
 			.update(schema.pickBanConfig)
