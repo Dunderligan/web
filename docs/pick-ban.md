@@ -56,6 +56,7 @@ The architecture and data flow between server and client is summarized in this c
 ![Architecture Flowchart](../assets/pick-ban-architecture.png)
 
 From lowest to highest level:
+
 - **RoomEventBus** (`$lib/server/room-events.ts`) holds an event channel for each active room. Upon committing a room change, the `PickBanService` publishes a change to the event bus, notifying listeners that then forward the changes to connected clients.
 - **PickBanService** (`$lib/server/pick-ban/index.ts`) is a server-side service that handles the business logic of creating, updating and deleting rooms. Any modifications of the room state must go through here (see the `mutateRoom` method).
 - **PickBanSweeper** (`$lib/server/pick-ban/sweeper.ts`) contains a persistent loop that runs tasks every 5 seconds. It's started by an init hook in `hooks.server.ts` and runs during the entire server process. Its tasks include auto-creating rooms for scheduled matches, cleaning up inactive auto-created rooms and applying fallback decisions after a deadline is missed.
