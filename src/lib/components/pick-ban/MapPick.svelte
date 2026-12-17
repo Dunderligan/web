@@ -14,11 +14,11 @@
 	import MapImage from '../ui/MapImage.svelte';
 
 	type Props = {
-		interactive?: boolean;
+		disabled?: boolean;
 		class?: ClassValue;
 	};
 
-	let { interactive = true, class: classProp }: Props = $props();
+	let { disabled, class: classProp }: Props = $props();
 
 	const context = PickBanContext.get();
 
@@ -60,25 +60,33 @@
 	});
 
 	function gamemodeEligibility(gamemodeId: string): MapEligibility {
-		const map = mapsByGamemode.get(gamemodeId);
-		if (!map) return MapEligibility.ELIGIBLE;
+		const gamemode = mapsByGamemode.get(gamemodeId);
+		if (!gamemode) return MapEligibility.ELIGIBLE;
 
-		if (map.some((hero) => hero.eligibility === MapEligibility.ELIGIBLE)) {
+		if (gamemode.some((hero) => hero.eligibility === MapEligibility.ELIGIBLE)) {
 			return MapEligibility.ELIGIBLE;
 		}
 
 		const ineligibilityReasons = new SvelteMap<MapEligibility, number>();
-		for (const hero of map) {
-			const current = ineligibilityReasons.get(hero.eligibility) ?? 0;
-			ineligibilityReasons.set(hero.eligibility, current + 1);
+		let hasForbiddenMaps = false;
+		for (const map of gamemode) {
+			if (map.eligibility === MapEligibility.POOL_RESTRICTION) {
+				hasForbiddenMaps = true;
+				continue;
+			}
+
+			const current = ineligibilityReasons.get(map.eligibility) ?? 0;
+			ineligibilityReasons.set(map.eligibility, current + 1);
 		}
 
 		const topReason = [...ineligibilityReasons.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-		return topReason ?? MapEligibility.ELIGIBLE;
+		return (
+			topReason ?? (hasForbiddenMaps ? MapEligibility.POOL_RESTRICTION : MapEligibility.ELIGIBLE)
+		);
 	}
 
 	async function selectMap(mapId: string) {
-		if (!interactive) return;
+		if (disabled) return;
 
 		await context.makeDecision({
 			point: DecisionPoint.MAP_PICK,
@@ -140,7 +148,7 @@
 				<button
 					class="overflow-hidden rounded-lg bg-gray-100 not-disabled:hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-70 dark:bg-gray-900 dark:not-disabled:hover:bg-gray-800"
 					onclick={() => selectMap(map.id)}
-					disabled={!interactive || eligibility !== MapEligibility.ELIGIBLE}
+					disabled={disabled || eligibility !== MapEligibility.ELIGIBLE}
 					{...eligibility !== MapEligibility.ELIGIBLE
 						? { title: formatEligibility(eligibility) }
 						: {}}

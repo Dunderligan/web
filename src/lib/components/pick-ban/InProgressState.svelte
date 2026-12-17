@@ -13,9 +13,11 @@
 
 	const isCaptain = $derived(context.userIsCaptain);
 
-	const isActing = $derived(
-		isCaptain && context.nextDecision !== null && context.nextDecision.slot === context.userSlot
+	const onActingTeam = $derived(
+		context.nextDecision !== null && context.nextDecision.slot === context.userSlot
 	);
+
+	const isActing = $derived(isCaptain && onActingTeam);
 
 	const actingRoster = $derived.by(() => {
 		if (context.nextDecision === null) {
@@ -45,7 +47,7 @@
 
 <div class="justify-self-start font-semibold">
 	<p>
-		MAP {mapNumber}
+		Map {mapNumber}
 		{#if label}
 			— {label}
 		{/if}
@@ -60,33 +62,32 @@
 	<PickBanReporter />
 {:else}
 	{#if context.nextDecision.point === DecisionPoint.BAN_ORDER}
-		{#if isActing}
-			<BanOrderPick />
+		{#if onActingTeam}
+			<BanOrderPick disabled={!isActing} />
 		{:else}
 			<Waiting text="{actingRoster?.name} väljer första ban" />
 		{/if}
 	{:else if context.nextDecision.point === DecisionPoint.FIRST_BAN}
-		{#if isActing}
-			<HeroPick class="grow" firstBan={true} slot={context.nextDecision.slot} />
+		{#if onActingTeam}
+			<HeroPick class="grow" firstBan slot={context.nextDecision.slot} disabled={!isActing} />
 		{:else}
 			<Waiting text="{actingRoster?.name} bannar första hjälten" />
 		{/if}
 	{:else if context.nextDecision.point === DecisionPoint.MAP_PICK}
-		{#if isActing}
-			<MapPick class="grow" interactive={isActing} />
+		{#if onActingTeam}
+			<MapPick class="grow" disabled={!isActing} />
 		{:else}
 			<Waiting text="{actingRoster?.name} väljer karta" />
 		{/if}
 	{:else if context.nextDecision.point === DecisionPoint.SECOND_BAN}
-		{#if isActing}
-			<HeroPick
-				class="grow"
-				interactive={isActing}
-				firstBan={false}
-				slot={context.nextDecision.slot}
-			/>
+		{#if onActingTeam}
+			<HeroPick class="grow" slot={context.nextDecision.slot} disabled={!isActing} />
 		{:else}
 			<Waiting text="{actingRoster?.name} bannar andra hjälten" />
 		{/if}
+	{/if}
+
+	{#if onActingTeam && !isActing}
+		<div>Endast lagkaptener kan göra val.</div>
 	{/if}
 {/if}

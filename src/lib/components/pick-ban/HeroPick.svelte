@@ -15,13 +15,13 @@
 	import RoleIcon from '../ui/RoleIcon.svelte';
 
 	type Props = {
-		interactive?: boolean;
+		disabled?: boolean;
 		slot: MatchSlot;
-		firstBan: boolean;
+		firstBan?: boolean;
 		class?: ClassValue;
 	};
 
-	let { interactive = true, slot, firstBan, class: classProp }: Props = $props();
+	let { disabled, slot, firstBan = false, class: classProp }: Props = $props();
 
 	const context = PickBanContext.get();
 
@@ -81,7 +81,7 @@
 	}
 
 	async function selectHero(heroId: string) {
-		if (!interactive) return;
+		if (disabled) return;
 
 		await context.makeDecision({
 			point: firstBan ? DecisionPoint.FIRST_BAN : DecisionPoint.SECOND_BAN,
@@ -128,7 +128,7 @@
 		{#each shownHeroes as { eligibility, ...hero } (hero.id)}
 			<button
 				class="overflow-hidden rounded-lg bg-gray-100 not-disabled:hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-70 dark:bg-gray-900 dark:not-disabled:hover:bg-gray-800"
-				disabled={!interactive || eligibility !== HeroEligibility.ELIGIBLE}
+				disabled={disabled || eligibility !== HeroEligibility.ELIGIBLE}
 				onclick={() => selectHero(hero.id)}
 				{...eligibility !== HeroEligibility.ELIGIBLE
 					? { title: formatEligibility(eligibility) }

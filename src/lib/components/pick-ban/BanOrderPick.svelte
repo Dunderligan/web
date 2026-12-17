@@ -8,18 +8,18 @@
 	import RosterLogo from '../ui/RosterLogo.svelte';
 
 	type Props = {
-		interactive?: boolean;
+		disabled?: boolean;
 		class?: ClassValue;
 	};
 
-	let { interactive = true, class: classProp }: Props = $props();
+	let { disabled, class: classProp }: Props = $props();
 
 	const context = PickBanContext.get();
 
 	const topSlot = $derived(context.userSlot);
 
 	async function pick(slot: MatchSlot) {
-		if (!interactive) return;
+		if (disabled) return;
 
 		const concede = slot !== context.userSlot;
 		await context.makeDecision({
@@ -42,7 +42,7 @@
 
 		{#if roster}
 			<Button
-				disabled={!interactive}
+				{disabled}
 				class="justify-start text-lg"
 				kind={topSlot && topSlot !== slot ? 'tertiary' : 'secondary'}
 				onclick={() => void pick(slot)}

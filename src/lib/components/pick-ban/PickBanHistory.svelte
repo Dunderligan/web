@@ -89,6 +89,8 @@
 			});
 	});
 
+	const totalEntries = $derived(history.reduce((sum, map) => sum + map.entries.length, 0));
+
 	function isCurrentMap(map: RoomMapState): boolean {
 		return context.status === RoomStatus.IN_PROGRESS && map.index === context.state.currentMapIndex;
 	}
@@ -101,10 +103,12 @@
 			'relative rounded-xl border-[3px] border-gray-200 bg-white p-6 dark:border-gray-900 dark:bg-gray-950'
 		]}
 	>
-		<div
-			class="absolute top-8 bottom-0 left-8.5 w-1 bg-gray-200 dark:bg-gray-700"
-			aria-hidden="true"
-		></div>
+		{#if totalEntries > 1}
+			<div
+				class="absolute top-8 bottom-24 left-8.5 w-1 bg-gray-200 dark:bg-gray-700"
+				aria-hidden="true"
+			></div>
+		{/if}
 
 		<div class="space-y-8">
 			{#each history as { map, entries } (map.index)}
