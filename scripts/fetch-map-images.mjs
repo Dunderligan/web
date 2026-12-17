@@ -1,81 +1,79 @@
 #!/usr/bin/env node
 /**
- * Downloads map screenshots from the OverFast API and stores them as webp files
- * under static/maps, named after the map slugs in the database.
+ * Downloads map loading screen screenshots from the Overwatch Wiki and stores them
+ * as webp files under static/maps, named after the map slugs in the database.
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 
-const API_URL = 'https://overfast-api.tekrop.fr/maps';
+const MAPS_URL = 'https://overwatch.weirdgloop.org/w/Maps';
+const WIKI_BASE_URL = 'https://overwatch.weirdgloop.org';
 const OUTPUT_DIR = path.resolve('static/maps');
 
-/** The map slugs seeded into the database, in the same order. */
-const MAP_SLUGS = [
-	'antarctic-peninsula',
-	'busan',
-	'ilios',
-	'lijiang-tower',
-	'nepal',
-	'oasis',
-	'samoa',
-	'circuit-royal',
-	'dorado',
-	'havana',
-	'junkertown',
-	'rialto',
-	'route-66',
-	'shambali-monastery',
-	'watchpoint-gibraltar',
-	'watchpoint-grimsvotn',
-	'aatlis',
-	'new-junk-city',
-	'suravasa',
-	'blizzard-world',
-	'eichenwalde',
-	'hollywood',
-	'kings-row',
-	'midtown',
-	'neon-junction',
-	'numbani',
-	'paraiso',
-	'colosseo',
-	'esperanca',
-	'new-queen-street',
-	'runasapi',
-	'hanaoka',
-	'throne-of-anubis'
+/** The map slugs seeded into the database, mapped to their Overwatch Wiki titles. */
+const MAPS = [
+	{ slug: 'antarctic-peninsula', name: 'Antarctic Peninsula' },
+	{ slug: 'busan', name: 'Busan' },
+	{ slug: 'ilios', name: 'Ilios' },
+	{ slug: 'lijiang-tower', name: 'Lijiang Tower' },
+	{ slug: 'nepal', name: 'Nepal' },
+	{ slug: 'oasis', name: 'Oasis' },
+	{ slug: 'samoa', name: 'Samoa' },
+	{ slug: 'circuit-royal', name: 'Circuit Royal' },
+	{ slug: 'dorado', name: 'Dorado' },
+	{ slug: 'havana', name: 'Havana' },
+	{ slug: 'junkertown', name: 'Junkertown' },
+	{ slug: 'rialto', name: 'Rialto' },
+	{ slug: 'route-66', name: 'Route 66' },
+	{ slug: 'shambali-monastery', name: 'Shambali Monastery' },
+	{ slug: 'watchpoint-gibraltar', name: 'Watchpoint: Gibraltar' },
+	{ slug: 'watchpoint-grimsvotn', name: 'Grímsvötn' },
+	{ slug: 'aatlis', name: 'Aatlis' },
+	{ slug: 'new-junk-city', name: 'New Junk City' },
+	{ slug: 'suravasa', name: 'Suravasa' },
+	{ slug: 'blizzard-world', name: 'Blizzard World' },
+	{ slug: 'eichenwalde', name: 'Eichenwalde' },
+	{ slug: 'hollywood', name: 'Hollywood' },
+	{ slug: 'kings-row', name: "King's Row" },
+	{ slug: 'midtown', name: 'Midtown' },
+	{ slug: 'neon-junction', name: 'Neon Junction' },
+	{ slug: 'numbani', name: 'Numbani' },
+	{ slug: 'paraiso', name: 'Paraíso' },
+	{ slug: 'colosseo', name: 'Colosseo' },
+	{ slug: 'esperanca', name: 'Esperança' },
+	{ slug: 'new-queen-street', name: 'New Queen Street' },
+	{ slug: 'runasapi', name: 'Runasapi' },
+	{ slug: 'hanaoka', name: 'Hanaoka' },
+	{ slug: 'throne-of-anubis', name: 'Throne of Anubis' }
 ];
 
-/** Some database slugs differ from the OverFast map keys. */
-const REMOTE_KEY_ALIASES = {
-	'watchpoint-grimsvotn': 'grimsvotn'
-};
-
-/** The API's own static server is missing a few files; the repository copy is a fallback. */
-const RAW_BASE_URL = 'https://raw.githubusercontent.com/TeKrop/overfast-api/main/static/maps';
+/** Request wiki thumbnails directly so we don't download multi-megabyte originals. */
+const THUMB_WIDTH = 1000;
 
 /** All map images are stored at the same maximum size, without cropping or upscaling. */
 const MAX_WIDTH = 1000;
 const MAX_HEIGHT = 563;
 
-const response = await fetch(API_URL);
+const response = await fetch(MAPS_URL);
 if (!response.ok) {
-	throw new Error(`Failed to fetch the map catalogue: ${response.status} ${response.statusText}`);
+	throw new Error(`Failed to fetch the map page: ${response.status} ${response.statusText}`);
 }
 
-const remoteMaps = await response.json();
+const wikiFiles = parseMapFiles(await response.text());
 await mkdir(OUTPUT_DIR, { recursive: true });
 
-for (const slug of MAP_SLUGS) {
-	const remoteKey = REMOTE_KEY_ALIASES[slug] ?? slug;
-	const map = remoteMaps.find((entry) => entry.key === remoteKey);
+for (const { slug, name } of MAPS) {
+	const file = wikiFiles.get(name);
 
-	if (!map) {
-		throw new Error(`No remote map found for "${slug}" (remote key "${remoteKey}")`);
+	if (!file) {
+		throw new Error(`No image found on the wiki page for "${name}" (${slug})`);
 	}
 
-	const source = await downloadImage(map.screenshot, `${RAW_BASE_URL}/${remoteKey}.jpg`);
+	const source = await downloadImage(
+		`${WIKI_BASE_URL}/images/thumb/${file}/${THUMB_WIDTH}px-${file}`,
+		`${WIKI_BASE_URL}/images/${file}`
+	);
 	const webp = await sharp(source)
 		.resize({ width: MAX_WIDTH, height: MAX_HEIGHT, fit: 'inside', withoutEnlargement: true })
 		.webp({ quality: 82, effort: 6 })
@@ -83,10 +81,40 @@ for (const slug of MAP_SLUGS) {
 	const target = path.join(OUTPUT_DIR, `${slug}.webp`);
 
 	await writeFile(target, webp);
-	console.log(`${slug}.webp <- ${map.screenshot}`);
+	console.log(`${slug}.webp <- ${decodeURIComponent(file)}`);
 }
 
-console.log(`Wrote ${MAP_SLUGS.length} map images to ${OUTPUT_DIR}`);
+console.log(`Wrote ${MAPS.length} map images to ${OUTPUT_DIR}`);
+
+/** Extracts the first image file referenced for each map name in the page's galleries. */
+function parseMapFiles(html) {
+	const files = new Map();
+	const galleryBoxes = html.matchAll(/<li class="gallerybox"[\s\S]*?<\/li>/g);
+
+	for (const [box] of galleryBoxes) {
+		const name = box.match(/<img alt="([^"]*)"/)?.[1];
+		const file = box.match(/<a href="\/w\/File:([^"]+)"/)?.[1];
+
+		if (!name || !file) continue;
+
+		const decodedName = decodeHtmlEntities(name);
+		if (!files.has(decodedName)) {
+			files.set(decodedName, file);
+		}
+	}
+
+	return files;
+}
+
+function decodeHtmlEntities(value) {
+	return value
+		.replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+		.replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)))
+		.replaceAll('&amp;', '&')
+		.replaceAll('&lt;', '<')
+		.replaceAll('&gt;', '>')
+		.replaceAll('&quot;', '"');
+}
 
 async function downloadImage(...urls) {
 	let lastStatus = '';
