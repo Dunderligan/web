@@ -13,6 +13,7 @@
 	import Button from '../ui/Button.svelte';
 	import { createRoom } from '#lib/remote/pick-ban-admin.remote.ts';
 	import { goto } from '$app/navigation';
+	import IntegerInput from '../form/IntegerInput.svelte';
 
 	const rosterCtx = RosterContext.get();
 	const saveCtx = SaveContext.get();
@@ -112,13 +113,12 @@
 				onValueChange={saveCtx.setDirty}
 				canClear
 			/>
-			<InputField
+			<IntegerInput
 				class="w-1/3 min-w-0"
 				bind:value={match.teamAScore}
-				type="number"
 				placeholder="Poäng"
 				disabled={!canEditScores}
-				onchange={onScoreChange}
+				onValueChange={onScoreChange}
 			/>
 		</div>
 
@@ -130,13 +130,12 @@
 				onValueChange={saveCtx.setDirty}
 				canClear
 			/>
-			<InputField
+			<IntegerInput
 				class="w-1/3 min-w-0"
 				bind:value={match.teamBScore}
-				type="number"
 				placeholder="Poäng"
 				disabled={!canEditScores}
-				onchange={onScoreChange}
+				onValueChange={onScoreChange}
 			/>
 		</div>
 
