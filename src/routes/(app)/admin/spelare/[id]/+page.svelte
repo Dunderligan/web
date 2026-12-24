@@ -173,7 +173,7 @@
 
 <AdminCard title="Overwatchprofil">
 	{#if data.profile.status === 'found'}
-		<OverwatchProfile name={player.battletag} profile={data.profile.profile} />
+		<OverwatchProfile name={player.battletag} profile={data.profile} />
 	{:else if data.profile.status === 'missing'}
 		<Notice kind="warn">
 			Profilen hittades inte på Blizzard. Se till att din profil är offentlig.

@@ -44,7 +44,7 @@ async function searchPlayers(query: string): Promise<SearchItem[]> {
 				href: `/spelare/${player.battletag.replace('#', '-')}`,
 				name: player.battletag,
 				type: 'player',
-				image: profile.status === 'found' ? profile.profile.avatarUrl : null
+				image: profile.status === 'found' ? profile.avatarUrl : null
 			};
 		})
 	);

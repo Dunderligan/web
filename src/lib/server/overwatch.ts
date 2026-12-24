@@ -82,7 +82,7 @@ class OverwatchProfiles {
 				return { status: 'missing' };
 			}
 
-			return { status: 'found', profile: match };
+			return { status: 'found', ...match };
 		}
 
 		const profile = entry.profiles[0];
@@ -90,7 +90,7 @@ class OverwatchProfiles {
 			return { status: 'missing' };
 		}
 
-		return { status: 'found', profile };
+		return { status: 'found', ...profile };
 	}
 
 	async #searchProfiles(battletag: string): Promise<CacheRow> {

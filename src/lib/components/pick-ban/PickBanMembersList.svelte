@@ -34,8 +34,8 @@
 		<div
 			class="flex h-12 items-center gap-1.5 overflow-hidden rounded-lg bg-gray-100 p-2 dark:bg-gray-900"
 		>
-			{#if profile.status === 'found' && profile.profile.avatarUrl}
-				<img src={profile.profile.avatarUrl} alt="Profilbild" class="h-full rounded-md" />
+			{#if profile.status === 'found' && profile.avatarUrl}
+				<img src={profile.avatarUrl} alt="Profilbild" class="h-full rounded-md" />
 			{/if}
 
 			<Link {href} class="mr-auto truncate text-lg font-semibold">

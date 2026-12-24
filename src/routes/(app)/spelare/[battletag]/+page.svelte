@@ -92,7 +92,7 @@
 	const name = $derived(data.player.battletag.split('#')[0]);
 	const hasFullTag = $derived(data.player.battletag.includes('#'));
 
-	const profile = $derived(data.profile.status === 'found' ? data.profile.profile : null);
+	const profile = $derived(data.profile.status === 'found' ? data.profile : null);
 
 	const canClaim = $derived(data.user?.battletag.split('#')[0].toLowerCase() == name.toLowerCase());
 
@@ -310,7 +310,7 @@
 
 			{#if data.profile.status === 'found'}
 				<Button
-					href="https://overwatch.blizzard.com/en-us/career/{data.profile.profile.slug}"
+					href="https://overwatch.blizzard.com/en-us/career/{data.profile.slug}"
 					target="_blank"
 					rel="noopener noreferrer"
 					label="Blizzard.com"

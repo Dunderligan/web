@@ -398,7 +398,7 @@ export type GameProfile = {
 };
 
 export type GameProfileEntry =
-	| { status: 'found'; profile: GameProfile }
+	| ({ status: 'found' } & GameProfile)
 	| { status: 'ambiguous'; candidates: GameProfile[] }
 	| { status: 'missing' }
 	| { status: 'error'; error: string };

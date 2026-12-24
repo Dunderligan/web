@@ -65,8 +65,7 @@
 			{@const member = context.findMemberByBattletag(actor.battletag)}
 
 			{#if member}
-				{@const avatarUrl =
-					member.profile.status === 'found' ? member.profile.profile.avatarUrl : null}
+				{@const avatarUrl = member.profile.status === 'found' ? member.profile.avatarUrl : null}
 				{@const battletag = member.player.battletag}
 				{@const href = resolve(`spelare/${battletag.replace('#', '-')}`)}
 
