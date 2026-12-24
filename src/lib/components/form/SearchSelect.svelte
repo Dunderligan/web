@@ -86,7 +86,7 @@
 	/>
 
 	<Combobox.Portal>
-		{#if searchInput.length >= 2 && (!hideNoResults || items.length > 0)}
+		{#if searchInput.length >= 2 && (loading || !hideNoResults || items.length > 0)}
 			<Combobox.Content class="floating w-(--bits-combobox-anchor-width)">
 				{#if loading}
 					<div class="py-2 text-center font-medium text-gray-500">

@@ -205,7 +205,7 @@
 		if (!isOnInput || (isOnInput && !alreadyExists)) {
 			newPlayerBattletagAlreadyExists = alreadyExists;
 		}
-		if (!hasFullBattletag) {
+		if (!isOnInput && (isOnInput || !hasFullBattletag)) {
 			newPlayerHasFullBattletag = hasFullBattletag;
 		}
 	}
@@ -338,6 +338,7 @@
 	<Label label="Battletag">
 		<PlayerSelect
 			hideNoResults
+			placeholder="Spelare#1234"
 			bind:searchInput={newPlayerBattletag}
 			oninput={() => validateNewPlayerName(true)}
 			onblur={() => validateNewPlayerName(false)}
