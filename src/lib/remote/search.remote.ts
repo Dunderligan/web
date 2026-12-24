@@ -1,17 +1,9 @@
 import { getRequestEvent, query } from '$app/server';
-import cdn from '#lib/cdn.ts';
-import { db } from '#lib/server/db.ts';
-import { entityQuery, nestedGroupSummaryQuery } from '#lib/server/db/helpers.ts';
-import { hiddenGroupFilter, hiddenSeasonFilter } from '#lib/server/db/hidden.ts';
-import type { User } from '#lib/server/db/schema/auth.ts';
-import overwatch from '#lib/server/overwatch.ts';
-import type { SearchItem } from '#lib/types.ts';
-import { compareNullableStrings, flattenGroup } from '#lib/util.ts';
+import search from '#lib/server/search.ts';
+
 import z from 'zod';
 
-const SEARCH_LIMIT = 10;
-
-export const search = query(
+export const searchAll = query(
 	z.object({
 		query: z.string()
 	}),
@@ -25,12 +17,12 @@ export const search = query(
 		}
 
 		const items = await Promise.all([
-			searchPlayers(query),
-			searchRosters(query, locals.user),
-			searchSeasons(query, locals.user)
+			search.players(query),
+			search.rosters(query, locals.user),
+			search.seasons(query, locals.user)
 		]);
 
-		const results = sortSearchItems(items.flat(), query);
+		const results = search.sortItems(items.flat(), query);
 
 		return {
 			results
@@ -38,118 +30,21 @@ export const search = query(
 	}
 );
 
-async function searchPlayers(query: string): Promise<SearchItem[]> {
-	const players = await db.query.player.findMany({
-		limit: SEARCH_LIMIT,
-		where: {
-			OR: [
-				{
-					battletag: {
-						ilike: `%${query}%`
-					}
-				},
-				{
-					aliases: {
-						name: {
-							ilike: `%${query}%`
-						}
-					}
-				}
-			]
-		},
-		columns: {
-			id: true,
-			battletag: true,
-			overwatchProfileSlug: true
-		}
-	});
-
-	return Promise.all(
-		players.map(async (player) => {
-			const profile = await overwatch.getProfile(player.battletag, player.overwatchProfileSlug);
-
+export const searchPlayers = query(
+	z.object({
+		query: z.string()
+	}),
+	async ({ query }) => {
+		if (query.trim().length < 3) {
 			return {
-				id: player.id,
-				href: `/spelare/${player.battletag.replace('#', '-')}`,
-				name: player.battletag.split('#')[0],
-				type: 'player',
-				image: profile.status === 'found' ? profile.profile.avatarUrl : null
+				results: []
 			};
-		})
-	);
-}
-
-async function searchRosters(query: string, user: User | null): Promise<SearchItem[]> {
-	const rosters = await db.query.roster.findMany({
-		limit: SEARCH_LIMIT,
-		where: {
-			group: hiddenGroupFilter(user),
-			name: {
-				ilike: `%${query}%`
-			}
-		},
-		columns: entityQuery.columns,
-		with: {
-			group: nestedGroupSummaryQuery
 		}
-	});
 
-	return rosters.map((roster) => {
-		const { season } = flattenGroup(roster.group);
+		const results = await search.players(query);
 
 		return {
-			id: roster.id,
-			href: `/lag/${roster.slug}/${season.slug}`,
-			name: roster.name,
-			subtitle: season.name,
-			type: 'roster',
-			image: cdn.rosterLogoUrl(roster.id, { width: 64 })
+			results: search.sortItems(results, query)
 		};
-	});
-}
-
-async function searchSeasons(query: string, user: User | null): Promise<SearchItem[]> {
-	const seasons = await db.query.season.findMany({
-		limit: SEARCH_LIMIT,
-		where: {
-			hidden: hiddenSeasonFilter(user),
-			name: {
-				ilike: `%${query}%`
-			}
-		},
-		columns: entityQuery.columns
-	});
-
-	return seasons.map((season) => {
-		return {
-			id: season.id,
-			href: `/stallningar/${season.slug}`,
-			name: season.name,
-			type: 'season'
-		};
-	});
-}
-
-function sortSearchItems(items: SearchItem[], query: string): SearchItem[] {
-	const lowerQuery = query.toLowerCase();
-
-	return items.sort((a, b) => {
-		const aLower = a.name.toLowerCase();
-		const bLower = b.name.toLowerCase();
-
-		return (
-			longestCommonPrefix(bLower, lowerQuery) - longestCommonPrefix(aLower, lowerQuery) ||
-			compareNullableStrings(aLower, bLower) ||
-			compareNullableStrings(a.subtitle, b.subtitle)
-		);
-	});
-}
-
-function longestCommonPrefix(a: string, b: string): number {
-	const min = Math.min(a.length, b.length);
-	let i = 0;
-	while (i < min && a[i] === b[i]) {
-		i++;
 	}
-	return i;
-}
+);

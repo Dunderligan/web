@@ -5,7 +5,7 @@
 	import type { SearchItem } from '#lib/types.ts';
 	import SearchItemLink from '../admin/SearchItemLink.svelte';
 	import Placeholder from '../ui/Placeholder.svelte';
-	import { search } from '#lib/remote/search.remote.ts';
+	import { searchAll } from '#lib/remote/search.remote.ts';
 	import { goto } from '$app/navigation';
 
 	type Props = {
@@ -34,7 +34,7 @@
 		loading = true;
 
 		debounceTimeout = setTimeout(() => {
-			remoteQuery = search({ query });
+			remoteQuery = searchAll({ query });
 			remoteQuery.finally(() => {
 				loading = false;
 			});

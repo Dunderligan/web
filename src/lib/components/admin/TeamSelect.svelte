@@ -41,13 +41,14 @@
 	}
 
 	function handleValueChange(teamId: string | undefined) {
+		const rosters = teamId ? (rostersByTeamId.get(teamId) ?? []) : [];
 		if (teamId) {
-			const rosters = rostersByTeamId.get(teamId) ?? [];
 			onTeamChanged?.({ teamId, rosters });
 		} else {
 			onTeamChanged?.(undefined);
 		}
-		onValueChange?.(teamId);
+		const label = rosters.at(0)?.name ?? 'Okänt lag';
+		onValueChange?.(teamId, label);
 	}
 </script>
 

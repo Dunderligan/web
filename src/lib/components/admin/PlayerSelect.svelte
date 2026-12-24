@@ -1,26 +1,27 @@
 <script lang="ts">
-	import { queryPlayers } from '#lib/remote/player.remote.ts';
 	import SearchSelect from '../form/SearchSelect.svelte';
 	import type { SelectItem } from '#lib/types.ts';
 	import type { ComponentProps } from 'svelte';
+	import { searchPlayers } from '#lib/remote/search.remote.ts';
 
 	type Props = Omit<ComponentProps<typeof SearchSelect>, 'queryItems'>;
 
 	let {
 		value = $bindable(),
+		searchInput = $bindable(''),
 		placeholder = 'Sök efter spelare...',
 		noResultsText = 'Inga spelare hittades',
 		...props
 	}: Props = $props();
 
 	async function queryItems(query: string): Promise<SelectItem[]> {
-		const results = await queryPlayers({ query });
+		const { results } = await searchPlayers({ query });
 
 		return results.map((player) => ({
-			label: player.battletag,
+			label: player.name,
 			value: player.id
 		}));
 	}
 </script>
 
-<SearchSelect bind:value {queryItems} {placeholder} {noResultsText} {...props} />
+<SearchSelect bind:value bind:searchInput {queryItems} {placeholder} {noResultsText} {...props} />

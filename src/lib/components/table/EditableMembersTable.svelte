@@ -10,7 +10,6 @@
 	} from '#lib/util.ts';
 	import Button from '../ui/Button.svelte';
 	import Checkbox from '../form/Checkbox.svelte';
-	import InputField from '../form/InputField.svelte';
 	import Select from '../form/Select.svelte';
 	import Table from './Table.svelte';
 	import CreateDialog from '../admin/CreateDialog.svelte';
@@ -20,6 +19,7 @@
 	import Notice from '../ui/Notice.svelte';
 	import Link from '../ui/Link.svelte';
 	import RoleIcon from '../ui/RoleIcon.svelte';
+	import PlayerSelect from '../admin/PlayerSelect.svelte';
 
 	type Props = {
 		legacyRanks: boolean;
@@ -205,7 +205,7 @@
 		if (!isOnInput || (isOnInput && !alreadyExists)) {
 			newPlayerBattletagAlreadyExists = alreadyExists;
 		}
-		if (!isOnInput || (isOnInput && hasFullBattletag)) {
+		if (!hasFullBattletag) {
 			newPlayerHasFullBattletag = hasFullBattletag;
 		}
 	}
@@ -336,11 +336,15 @@
 	createLabel="Lägg till"
 >
 	<Label label="Battletag">
-		<InputField
-			bind:value={newPlayerBattletag}
-			placeholder="Spelare#1234"
+		<PlayerSelect
+			hideNoResults
+			bind:searchInput={newPlayerBattletag}
 			oninput={() => validateNewPlayerName(true)}
 			onblur={() => validateNewPlayerName(false)}
+			onValueChange={(_, newLabel) => {
+				newPlayerBattletag = newLabel ?? '';
+				validateNewPlayerName(false);
+			}}
 		/>
 	</Label>
 

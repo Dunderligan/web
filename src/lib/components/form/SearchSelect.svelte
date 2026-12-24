@@ -5,34 +5,44 @@
 	import type { ClassValue } from 'svelte/elements';
 	import type { Snippet } from 'svelte';
 
+	type ValueChangeFn = (value: string | undefined, label: string | undefined) => void;
+
 	type Props = {
-		value: string | undefined;
+		value?: string | undefined;
+		searchInput?: string;
 		queryItems: (query: string) => Promise<SelectItem[]>;
-		onValueChange?: (value: string | undefined) => void;
+		onValueChange?: ValueChangeFn;
 		placeholder?: string;
 		noResultsText?: string;
+		hideNoResults?: boolean;
 		class?: ClassValue;
 		debounce?: number;
 		itemSnippet?: Snippet<[SelectItem]>;
-	} & Omit<Combobox.RootProps, 'type' | 'items' | 'type' | 'value'>;
+		oninput?: (event: Event) => void;
+		onblur?: (event: FocusEvent) => void;
+	} & Omit<Combobox.RootProps, 'type' | 'items' | 'type' | 'value' | 'onValueChange'>;
 
 	let {
 		value = $bindable(undefined),
+		searchInput = $bindable(''),
 		class: classProp,
 		queryItems,
 		debounce = 300,
 		itemSnippet,
+		hideNoResults,
+		oninput,
+		onblur,
+		onValueChange,
 		...props
 	}: Props = $props();
 
-	let searchQuery = $state('');
 	let items: SelectItem[] = $state([]);
 
 	let loading = $state(false);
 	let queryTimer: NodeJS.Timeout | null = null;
 
 	$effect(() => {
-		onTyped(searchQuery);
+		onTyped(searchInput);
 	});
 
 	async function onTyped(searchQuery: string) {
@@ -54,18 +64,29 @@
 	}
 </script>
 
-<Combobox.Root type="single" bind:value {items} {...props}>
+<Combobox.Root
+	type="single"
+	bind:value
+	{items}
+	{...props}
+	onValueChange={(value) => {
+		const selectedItem = items.find((item) => item.value === value);
+		onValueChange?.(selectedItem?.value, selectedItem?.label);
+	}}
+>
 	<Combobox.Input
 		class={[classProp, 'field grow']}
 		oninput={(evt) => {
 			value = undefined;
-			searchQuery = evt.currentTarget.value;
+			searchInput = evt.currentTarget.value;
+			oninput?.(evt);
 		}}
+		{onblur}
 		{...props}
 	/>
 
 	<Combobox.Portal>
-		{#if searchQuery.length >= 2}
+		{#if searchInput.length >= 2 && (!hideNoResults || items.length > 0)}
 			<Combobox.Content class="floating w-(--bits-combobox-anchor-width)">
 				{#if loading}
 					<div class="py-2 text-center font-medium text-gray-500">

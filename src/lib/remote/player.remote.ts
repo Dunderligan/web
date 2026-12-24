@@ -1,4 +1,4 @@
-import { command, getRequestEvent, query } from '$app/server';
+import { command, getRequestEvent } from '$app/server';
 import { AuthRole, canEditUserPage, isModerator } from '#lib/auth-role.ts';
 import { socialSchema } from '#lib/schemas.ts';
 import { db, schema } from '#lib/server/db.ts';
@@ -191,45 +191,5 @@ export const linkPlayerAlias = command(
 			.where(eq(schema.member.playerId, otherPlayerId));
 
 		await db.delete(schema.player).where(eq(schema.player.id, otherPlayerId));
-	}
-);
-
-export const queryPlayers = query(
-	z.object({
-		query: z.string()
-	}),
-	async ({ query }) => {
-		await roleGuard(AuthRole.MODERATOR);
-
-		if (query.trim().length < 2) {
-			return [];
-		}
-
-		return await db.query.player.findMany({
-			limit: 15,
-			where: {
-				OR: [
-					{
-						battletag: {
-							ilike: `%${query}%`
-						}
-					},
-					{
-						aliases: {
-							name: {
-								ilike: `%${query}%`
-							}
-						}
-					}
-				]
-			},
-			columns: {
-				id: true,
-				battletag: true
-			},
-			orderBy: {
-				battletag: 'asc'
-			}
-		});
 	}
 );
