@@ -1,11 +1,30 @@
 import { compareMatchDates } from '#lib/match.ts';
 import { db } from '#lib/server/db.ts';
-import { matchColumns, divisionOrder, fullGroupQuery } from '#lib/server/db/helpers.ts';
+import {
+	matchColumns,
+	divisionOrder,
+	fullGroupQuery,
+	matchRoomSummaryQuery,
+	bracketQuery
+} from '#lib/server/db/helpers.ts';
 import { hiddenSeasonFilter } from '#lib/server/db/hidden.js';
 import { generateDivisionStandings } from '#lib/server/standings.ts';
 import { MatchState } from '#lib/types.ts';
 import { aggregateGroups } from '#lib/util.ts';
 import { error } from '@sveltejs/kit';
+
+const matchCardGroupQuery = {
+	...fullGroupQuery,
+	with: {
+		...fullGroupQuery.with,
+		matches: {
+			...fullGroupQuery.with.matches,
+			with: {
+				rooms: matchRoomSummaryQuery
+			}
+		}
+	}
+} as const;
 
 export const load = async ({ params, locals }) => {
 	const data = await db.query.season.findFirst({
@@ -21,22 +40,21 @@ export const load = async ({ params, locals }) => {
 				},
 				with: {
 					brackets: {
-						columns: {
-							id: true,
-							name: true,
-							format: true
-						},
+						...bracketQuery,
 						orderBy: (t) => divisionOrder(t.name),
 						with: {
 							matches: {
 								orderBy: {
 									order: 'asc'
 								},
-								columns: matchColumns
+								columns: matchColumns,
+								with: {
+									rooms: matchRoomSummaryQuery
+								}
 							}
 						}
 					},
-					groups: fullGroupQuery
+					groups: matchCardGroupQuery
 				}
 			}
 		}

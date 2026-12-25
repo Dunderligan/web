@@ -141,6 +141,28 @@ export const matchWithContextSummaryQuery = {
 	}
 } as const;
 
+/**
+ * Summary of a match's most recent pick-ban room, for match cards.
+ */
+export const matchRoomSummaryQuery = {
+	columns: {
+		id: true,
+		status: true
+	},
+	orderBy: {
+		createdAt: 'desc'
+	},
+	limit: 1
+} as const;
+
+export const matchCardQuery = {
+	...matchWithContextSummaryQuery,
+	with: {
+		...matchWithContextSummaryQuery.with,
+		rooms: matchRoomSummaryQuery
+	}
+} as const;
+
 export const finalMatchQuery = {
 	...matchQuery,
 	limit: 1,

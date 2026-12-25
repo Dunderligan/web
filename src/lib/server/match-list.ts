@@ -1,9 +1,5 @@
 import { db } from '#lib/server/db.ts';
-import {
-	matchWithContextSummaryQuery,
-	isNull,
-	matchContextFilter
-} from '#lib/server/db/helpers.ts';
+import { matchCardQuery, isNull, matchContextFilter } from '#lib/server/db/helpers.ts';
 import { hiddenMatchFilter } from '#lib/server/db/hidden.ts';
 import { MatchState } from '#lib/types.ts';
 import z from 'zod';
@@ -43,10 +39,10 @@ export async function listMatches(user: User | null, params: MatchListParams) {
 	} = params;
 
 	const results = await db.query.match.findMany({
+		...matchCardQuery,
 		// retrieve one extra to determine if there should be a next page
 		limit: pageSize ? pageSize + 1 : undefined,
 		offset: pageSize ? page * pageSize : undefined,
-		...matchWithContextSummaryQuery,
 		where: {
 			AND: [
 				// if includeEmpty is false, filter out matches that have no rosters assigned to them

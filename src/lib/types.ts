@@ -226,6 +226,11 @@ export type Social = {
 	url: string;
 };
 
+export type MatchRoomSummary = {
+	id: string;
+	status: RoomStatus;
+};
+
 /**
  * All essential match information except for rosters.
  */
@@ -283,6 +288,8 @@ export type Match = MatchWithoutRosters & {
 export type MatchWithSeeds = MatchWithoutRosters & {
 	rosterA: MatchRosterWithSeed | null;
 	rosterB: MatchRosterWithSeed | null;
+	/** Pick-ban room summaries, included where matches are loaded for match cards. */
+	rooms?: MatchRoomSummary[];
 };
 
 /**
@@ -326,6 +333,8 @@ export type MatchRosterWithSeed = MatchRoster & {
 export type MatchWithContext<S, D, G, B> = Match & {
 	group: NestedGroup<S, D, G> | null;
 	bracket: NestedBracket<S, D, B> | null;
+	/** Pick-ban room summaries, included where matches are loaded for match cards. */
+	rooms?: MatchRoomSummary[];
 };
 export type MatchWithContextSummary = MatchWithContext<
 	SeasonSummary,

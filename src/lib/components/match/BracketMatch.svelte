@@ -10,6 +10,7 @@
 		matchToLogical
 	} from '#lib/match.ts';
 	import MatchInfoRow from './MatchInfoRow.svelte';
+	import MatchActions from './MatchActions.svelte';
 	import Note from '../ui/Note.svelte';
 	import { resolve } from '$app/paths';
 
@@ -27,9 +28,11 @@
 
 <div class="match relative h-(--match-height) w-(--match-width) rounded-lg">
 	<MatchInfoRow
-		class="h-(--info-row-height) rounded-t-lg bg-gray-100 px-2 dark:bg-gray-900"
+		class="h-(--info-row-height) rounded-t-lg bg-gray-100 pr-6 pl-2 dark:bg-gray-900"
 		{match}
 	/>
+
+	<MatchActions {match} class="absolute top-0 right-0.5" kind="tiny" />
 
 	{@render teamSlot(MatchSlot.A)}
 

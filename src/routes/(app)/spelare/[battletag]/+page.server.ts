@@ -2,7 +2,7 @@ import { getFinalMatch, getRosterPlacement, matchToLogical } from '#lib/match.ts
 import { db, schema } from '#lib/server/db.ts';
 import {
 	entityQuery,
-	matchWithContextSummaryQuery,
+	matchCardQuery,
 	memberQuery,
 	nestedDivisionQuery,
 	nestedGroupQuery
@@ -13,7 +13,7 @@ import { error } from '@sveltejs/kit';
 import { eq, inArray, not, sql, and } from 'drizzle-orm';
 
 const finalMatchQuery = {
-	...matchWithContextSummaryQuery,
+	...matchCardQuery,
 	limit: 1,
 	where: {
 		round: {
