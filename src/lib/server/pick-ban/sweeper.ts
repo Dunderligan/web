@@ -1,11 +1,14 @@
 import { fallbackDecision, RoomStatus } from '#lib/pick-ban/index.ts';
 import { MatchState } from '#lib/types.ts';
+import { logger } from '#lib/server/logger.ts';
 import { db } from '../db';
 import { fullMatchWithContextSummaryQuery } from '../db/helpers';
 import pickBanService from '.';
 import { publishRoomState } from './room-snapshot';
 import roomEvents from './room-events';
 import presence from './presence';
+
+const log = logger.child({ component: 'pick-ban-sweeper' });
 
 class PickBanSweeper {
 	#sweepIntervalMillis: number = 5 * 1000; // 5 seconds
@@ -25,8 +28,8 @@ class PickBanSweeper {
 			for (const job of jobs) {
 				try {
 					await job.fn();
-				} catch (error) {
-					console.error(`Error in job ${job.name}:`, error);
+				} catch (err) {
+					log.error({ err, job: job.name }, 'pick-ban sweep job failed');
 				}
 			}
 
@@ -63,7 +66,10 @@ class PickBanSweeper {
 			const shouldCreateRoom = await pickBanService.shouldAutoCreateRoom(match);
 			if (shouldCreateRoom) {
 				await pickBanService.createRoom(match, null);
-				console.log(`Auto-created room for match ${match.id} scheduled at ${match.scheduledAt}`);
+				log.info(
+					{ matchId: match.id, scheduledAt: match.scheduledAt },
+					'auto-created pick-ban room'
+				);
 			}
 		}
 	}
@@ -91,8 +97,8 @@ class PickBanSweeper {
 		for (const room of roomsToDelete) {
 			try {
 				await pickBanService.deleteRoom(room.id);
-			} catch (error) {
-				console.error(`Error deleting inactive room ${room.id}:`, error);
+			} catch (err) {
+				log.error({ err, roomId: room.id }, 'failed to delete inactive pick-ban room');
 			}
 		}
 	}
@@ -114,8 +120,8 @@ class PickBanSweeper {
 		for (const room of rooms) {
 			try {
 				await this.#applyDeadlineDecision(room.id, room.version);
-			} catch (error) {
-				console.error(`Error applying deadline decision for room ${room.id}:`, error);
+			} catch (err) {
+				log.error({ err, roomId: room.id }, 'failed to apply pick-ban deadline decision');
 			}
 		}
 	}

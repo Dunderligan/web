@@ -4,6 +4,7 @@ import { db, schema } from '#lib/server/db.ts';
 import type { PgColumn, PgTransaction } from 'drizzle-orm/pg-core';
 import type { PlayerCheckin } from '#lib/types.ts';
 import type relations from './relations';
+import { logger } from '#lib/server/logger.ts';
 
 // Helper queries and functions for database operations.
 
@@ -366,7 +367,10 @@ export async function lookupPlayer(battletag: string): Promise<FindPlayerResult>
 		// we don't care about the discriminator and just return that player
 		return { type: 'found', player: matchingPlayers[0] };
 	} else {
-		console.log('multiple players with the same name but no discriminator provided');
+		logger.warn(
+			{ battletag, matchCount: matchingPlayers.length },
+			'multiple players with the same name but no discriminator provided'
+		);
 		// multiple players with the same name but no discriminator provided;
 		// we can't determine which one the user meant
 		return { type: 'ambiguous', matches: matchingPlayers };

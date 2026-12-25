@@ -50,6 +50,10 @@ export const variables = defineEnvVars({
 		description: 'When "true", serves a robots.txt that forbids all crawling',
 		schema: z.string().optional()
 	},
+	LOG_LEVEL: {
+		description: 'Minimum server log level (fatal, error, warn, info, debug, trace)',
+		schema: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).optional()
+	},
 	CDN_ENDPOINT: {
 		description: 'Origin where images and some static assets are served from',
 		public: true,

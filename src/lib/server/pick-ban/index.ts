@@ -42,6 +42,9 @@ import { error } from '@sveltejs/kit';
 import { publishRoomState } from './room-snapshot';
 import presence from './presence';
 import roomEvents from './room-events';
+import { logger } from '#lib/server/logger.ts';
+
+const log = logger.child({ component: 'pick-ban' });
 
 /** A signed-in roster member who is allowed to participate in a room. */
 export type RoomParticipant = {
@@ -304,7 +307,7 @@ class PickBanService {
 	}
 
 	async startRoom(roomId: string): Promise<void> {
-		console.log(`Starting room ${roomId}...`);
+		log.info({ roomId }, 'starting room');
 
 		await this.mutateRoom(roomId, async (context, tx) => {
 			if (context.state.status !== RoomStatus.OPEN) {
@@ -468,8 +471,9 @@ class PickBanService {
 			const prevMap = state.maps[state.currentMapIndex];
 
 			if (!mapDecisionsComplete(config, prevMap) || !prevMap.outcome) {
-				console.warn(
-					'advanceRoom was called but the previous map is not complete; skipping advance.'
+				log.warn(
+					{ roomId: state.id, mapIndex: state.currentMapIndex },
+					'advanceRoom was called but the previous map is not complete; skipping advance'
 				);
 				return;
 			}

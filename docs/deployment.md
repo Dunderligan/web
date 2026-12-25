@@ -18,6 +18,12 @@ The Docker Compose file is on the other hand used to quickly set up a local envi
 
 Live queries (used by pick-ban) are served as server-sent events. Reverse proxies and CDNs must not buffer or compress these responses, or updates will not reach clients until the connection closes. The app sends `Cache-Control: no-transform` on SSE responses to opt out of compression in Caddy and Cloudflare, but if streams still stall, check the proxy configuration (for example, `encode` in Caddy and Cloudflare response compression / body buffering rules).
 
+## Logging
+
+The server logs structured JSON to stdout via [Pino](../src/lib/server/logger.ts), which Docker captures and Coolify displays. Set `LOG_LEVEL` (`fatal`, `error`, `warn`, `info`, `debug` or `trace`) to change verbosity; it defaults to `info` in production and `debug` in development, where logs are pretty-printed instead of JSON.
+
+Every request gets a `requestId` (reused from an incoming `x-request-id` header if present, otherwise generated) that is logged with the request and returned in the `x-request-id` response header. Handler errors are logged through the server `handleError` hook. A log store or dashboard can be added later without changing the app.
+
 ## Continuous integration
 
 Every push and pull request runs the [`ci` workflow](../.github/workflows/ci.yml), which type-checks, lints and tests the project (`pnpm check`, `pnpm lint` and `pnpm test`).

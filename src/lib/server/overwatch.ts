@@ -1,6 +1,9 @@
 import type { GameProfile, GameProfileEntry, GameProfileEntryWithDate } from '#lib/types.ts';
 import z from 'zod';
 import redis, { type RedisClient } from './redis';
+import { logger } from '#lib/server/logger.ts';
+
+const log = logger.child({ component: 'overwatch' });
 
 const apiProfileSchema = z.object({
 	isPublic: z.boolean(),
@@ -112,7 +115,7 @@ class OverwatchProfiles {
 			const mappedProfiles = result.map((obj) => this.#mapApiProfile(obj));
 			return { profiles: mappedProfiles, date };
 		} catch (error) {
-			console.error('Error fetching Overwatch profile:', error);
+			log.error({ err: error, battletag }, 'failed to fetch Overwatch profile');
 			return { error: 'Failed to fetch profile', date };
 		}
 	}
@@ -172,7 +175,7 @@ let cache: Cache;
 if (redis) {
 	cache = createRedisCache(redis);
 } else {
-	console.warn('Redis not initialized, using in-memory cache for Overwatch profile info.');
+	log.warn('Redis not initialized, using in-memory cache for Overwatch profile info.');
 	cache = createInMemoryCache();
 }
 
