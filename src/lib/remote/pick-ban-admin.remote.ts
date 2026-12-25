@@ -7,7 +7,7 @@ import { MapOutcome, normalizeValues, PickBanMapType, WinCondition } from '#lib/
 import { eq } from 'drizzle-orm';
 import pickBanService from '#lib/server/pick-ban/index.ts';
 import { error } from '@sveltejs/kit';
-import { fullMatchWithContextSummaryQuery } from '#lib/server/db/helpers.ts';
+import { matchWithContextSummaryQuery } from '#lib/server/db/helpers.ts';
 
 export const createPickBanConfig = command(
 	z.object({
@@ -138,7 +138,7 @@ export const createRoom = command(
 		const user = await roleGuard(AuthRole.ADMIN);
 
 		const match = await db.query.match.findFirst({
-			...fullMatchWithContextSummaryQuery,
+			...matchWithContextSummaryQuery,
 			where: {
 				id: matchId
 			}

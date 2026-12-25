@@ -1,7 +1,7 @@
 import { RoomStatus } from '#lib/pick-ban/types.ts';
 import z from 'zod';
 import { db } from '../db';
-import { fullMatchWithContextSummaryQuery, matchContextFilter } from '../db/helpers';
+import { matchWithContextSummaryQuery, matchContextFilter } from '../db/helpers';
 import { hiddenMatchFilter } from '../db/hidden';
 import type { User } from '../db/schema/auth';
 import { paramsToObject } from '#lib/util.ts';
@@ -30,7 +30,7 @@ export async function listRooms(
 			status: true
 		},
 		with: {
-			match: fullMatchWithContextSummaryQuery
+			match: matchWithContextSummaryQuery
 		},
 		where: {
 			match: {

@@ -1,7 +1,7 @@
 import { db } from '#lib/server/db.ts';
 import {
 	entityQuery,
-	fullMatchColumns,
+	matchColumns,
 	groupMatchOrder as groupMatchOrder,
 	retrievePlayerCheckins
 } from '#lib/server/db/helpers.ts';
@@ -34,7 +34,7 @@ export const load = async ({ params }) => {
 			},
 			matches: {
 				orderBy: groupMatchOrder,
-				columns: fullMatchColumns
+				columns: matchColumns
 			},
 			division: {
 				with: {

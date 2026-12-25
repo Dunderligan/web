@@ -96,7 +96,7 @@ export const groupMatchOrder = {
 	scheduledAt: 'asc' // order planned by nearest scheduled first
 } as const;
 
-export const fullMatchColumns = {
+export const matchColumns = {
 	id: true,
 	teamAScore: true,
 	teamBScore: true,
@@ -118,9 +118,9 @@ export const fullMatchColumns = {
 	loserSlot: true
 } as const;
 
-export const fullMatchQuery = {
+export const matchQuery = {
 	columns: {
-		...fullMatchColumns,
+		...matchColumns,
 		// The IDs are already included in the joined roster objects, don't query them twice
 		rosterAId: false,
 		rosterBId: false
@@ -132,17 +132,17 @@ export const fullMatchQuery = {
 	}
 } as const;
 
-export const fullMatchWithContextSummaryQuery = {
-	...fullMatchQuery,
+export const matchWithContextSummaryQuery = {
+	...matchQuery,
 	with: {
-		...fullMatchQuery.with,
+		...matchQuery.with,
 		group: nestedGroupSummaryQuery,
 		bracket: nestedBracketSummaryQuery
 	}
 } as const;
 
 export const finalMatchQuery = {
-	...fullMatchQuery,
+	...matchQuery,
 	limit: 1,
 	orderBy: {
 		round: 'asc'
@@ -189,7 +189,7 @@ export const fullGroupQuery = {
 		},
 		matches: {
 			orderBy: groupMatchOrder,
-			columns: fullMatchColumns
+			columns: matchColumns
 		}
 	}
 } as const;

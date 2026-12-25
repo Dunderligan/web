@@ -2,7 +2,7 @@ import { AuthRole } from '#lib/auth-role.ts';
 import { roleGuard } from '#lib/remote/auth.remote.ts';
 import { matchSchema } from '#lib/schemas.ts';
 import { db, schema } from '#lib/server/db.ts';
-import { fullMatchWithContextSummaryQuery } from '#lib/server/db/helpers.js';
+import { matchWithContextSummaryQuery } from '#lib/server/db/helpers.js';
 import { MatchState } from '#lib/types.ts';
 import { error, redirect } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
@@ -13,7 +13,7 @@ export const GET = async ({ params }) => {
 		where: {
 			id: params.id
 		},
-		...fullMatchWithContextSummaryQuery
+		...matchWithContextSummaryQuery
 	});
 
 	if (!match) {

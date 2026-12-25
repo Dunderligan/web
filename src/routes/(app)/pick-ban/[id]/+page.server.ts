@@ -1,6 +1,6 @@
 import { db } from '#lib/server/db.ts';
 import {
-	fullMatchWithContextSummaryQuery,
+	matchWithContextSummaryQuery,
 	memberQuery,
 	matchRosterQuery,
 	roomStateQuery
@@ -43,9 +43,9 @@ export const load = async ({ params, locals }) => {
 		with: {
 			...roomStateQuery.with,
 			match: {
-				...fullMatchWithContextSummaryQuery,
+				...matchWithContextSummaryQuery,
 				with: {
-					...fullMatchWithContextSummaryQuery.with,
+					...matchWithContextSummaryQuery.with,
 					rosterA: roomRosterQuery,
 					rosterB: roomRosterQuery
 				}

@@ -2,7 +2,7 @@ import { fallbackDecision, RoomStatus } from '#lib/pick-ban/index.ts';
 import { MatchState } from '#lib/types.ts';
 import { logger } from '#lib/server/logger.ts';
 import { db } from '../db';
-import { fullMatchWithContextSummaryQuery } from '../db/helpers';
+import { matchWithContextSummaryQuery } from '../db/helpers';
 import pickBanService from '.';
 import { publishRoomState } from './room-snapshot';
 import roomEvents from './room-events';
@@ -42,7 +42,7 @@ class PickBanSweeper {
 		const maxStartTime = new Date(Date.now() + this.#leadTimeMillis);
 
 		const matches = await db.query.match.findMany({
-			...fullMatchWithContextSummaryQuery,
+			...matchWithContextSummaryQuery,
 			where: {
 				state: MatchState.SCHEDULED,
 				rosterAId: {

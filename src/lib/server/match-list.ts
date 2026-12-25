@@ -1,6 +1,6 @@
 import { db } from '#lib/server/db.ts';
 import {
-	fullMatchWithContextSummaryQuery,
+	matchWithContextSummaryQuery,
 	isNull,
 	matchContextFilter
 } from '#lib/server/db/helpers.ts';
@@ -46,7 +46,7 @@ export async function listMatches(user: User | null, params: MatchListParams) {
 		// retrieve one extra to determine if there should be a next page
 		limit: pageSize ? pageSize + 1 : undefined,
 		offset: pageSize ? page * pageSize : undefined,
-		...fullMatchWithContextSummaryQuery,
+		...matchWithContextSummaryQuery,
 		where: {
 			AND: [
 				// if includeEmpty is false, filter out matches that have no rosters assigned to them

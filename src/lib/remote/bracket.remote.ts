@@ -8,7 +8,7 @@ import { createBracket } from '#lib/bracket/index.ts';
 import { error } from '@sveltejs/kit';
 import { sortBySeed, type SeedOptions } from '#lib/standings.ts';
 import { MatchState, BracketFormat, type UnresolvedMatchWithOrder } from '#lib/types.ts';
-import { fullMatchColumns, nestedDivisionQuery } from '#lib/server/db/helpers.ts';
+import { matchColumns, nestedDivisionQuery } from '#lib/server/db/helpers.ts';
 import { AuthRole } from '#lib/auth-role.ts';
 
 export const generateBracket = command(
@@ -132,7 +132,7 @@ async function fetchDivision(divisionId: string) {
 								OR: [MatchState.PLAYED, MatchState.WALKOVER]
 							}
 						},
-						columns: fullMatchColumns
+						columns: matchColumns
 					}
 				}
 			}

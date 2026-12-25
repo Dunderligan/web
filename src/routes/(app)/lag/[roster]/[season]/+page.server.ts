@@ -1,6 +1,6 @@
 import {
 	memberQuery,
-	fullMatchWithContextSummaryQuery,
+	matchWithContextSummaryQuery,
 	entityColumns,
 	nestedGroupQuery
 } from '#lib/server/db/helpers.ts';
@@ -30,8 +30,8 @@ export const load = async ({ params, locals }) => {
 		columns: entityColumns,
 		with: {
 			members: memberQuery,
-			matchesAsA: fullMatchWithContextSummaryQuery,
-			matchesAsB: fullMatchWithContextSummaryQuery,
+			matchesAsA: matchWithContextSummaryQuery,
+			matchesAsB: matchWithContextSummaryQuery,
 			team: {
 				columns: {},
 				with: {
