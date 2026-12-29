@@ -35,7 +35,7 @@
 		{
 			neutral: {
 				default: 'stroke-gray-100 dark:stroke-gray-900',
-				highlighted: 'stroke-gray-300 dark:stroke-gray-800'
+				highlighted: 'stroke-gray-300 dark:stroke-gray-600'
 			},
 			overlay: {
 				default: 'stroke-overlay-fg',

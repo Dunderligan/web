@@ -38,7 +38,7 @@
 			? averageLegacyRank(roster.members)
 			: averageRank(roster.members)}
 
-		<div>
+		<div class="text-3xl">
 			{#if average}
 				<Rank rank={average} mode="full" class="w-14!" />
 			{:else}
@@ -46,7 +46,7 @@
 			{/if}
 		</div>
 
-		<div>
+		<div class="dark gap-2">
 			{#each roster.placements as placement, i (placement.finalMatch?.id ?? i)}
 				<Placement {...placement} />
 			{:else}
@@ -55,7 +55,10 @@
 		</div>
 
 		<div>
-			{roster.playedIn.map((season) => `S${season.name.split(' ').at(-1)}`).join(', ')}
+			{roster.playedIn
+				.map((season) => `S${season.name.split(' ').at(-1)}`)
+				.sort((a, b) => a.localeCompare(b))
+				.join(', ')}
 		</div>
 
 		<div>

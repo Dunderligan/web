@@ -61,24 +61,33 @@
 		};
 	});
 
-	const adminDropdownItems = $derived.by(() => {
-		const items: DropdownItem[] = [];
+	const dropdownItems = $derived.by(() => {
+		const items: DropdownItem[] = [
+			{
+				type: 'button',
+				label: 'Kopiera match-ID',
+				icon: 'ph:copy',
+				onclick: copyMatchId
+			}
+		];
 
-		if (!isClosed(context.status)) {
+		if (isAdmin(data.user?.role)) {
+			if (!isClosed(context.status)) {
+				items.push({
+					type: 'button',
+					label: 'Avbryt rum',
+					icon: 'ph:x',
+					onclick: onCancelClick
+				});
+			}
+
 			items.push({
 				type: 'button',
-				label: 'Avbryt rum',
-				icon: 'ph:x',
-				onclick: onCancelClick
+				label: 'Radera rum',
+				icon: 'ph:trash',
+				onclick: onDeleteClick
 			});
 		}
-
-		items.push({
-			type: 'button',
-			label: 'Radera rum',
-			icon: 'ph:trash',
-			onclick: onDeleteClick
-		});
 
 		return items;
 	});
@@ -114,6 +123,10 @@
 			errorTimeout = null;
 		}, 4000);
 	}
+
+	async function copyMatchId() {
+		await navigator.clipboard.writeText(context.match.id);
+	}
 </script>
 
 <Meta
@@ -125,11 +138,9 @@
 	<div class="flex items-center gap-2">
 		<Button kind="secondary" icon="ph:arrow-left" href="/pick-ban" label="Tillbaka" />
 		<Button kind="secondary" icon="ph:info" label="Info" onclick={() => (infoOpen = true)} />
-		{#if isAdmin(data.user?.role)}
-			<Dropdown items={adminDropdownItems}>
-				<Button kind="secondary" icon="ph:dots-three-vertical" renderAsDiv />
-			</Dropdown>
-		{/if}
+		<Dropdown items={dropdownItems}>
+			<Button kind="secondary" icon="ph:dots-three-vertical" renderAsDiv />
+		</Dropdown>
 
 		{#if !isClosed(context.status)}
 			<Chip class="ml-auto" {...connectionChipProps} />
