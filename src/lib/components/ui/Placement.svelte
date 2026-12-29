@@ -1,10 +1,14 @@
 <script lang="ts">
 	import type { Placement } from '#lib/types.ts';
+	import type { ClassValue } from 'svelte/elements';
 	import Icon from './Icon.svelte';
 
-	type Props = Placement;
+	type Props = Placement & {
+		transparent?: boolean;
+		class?: ClassValue;
+	};
 
-	let { best, worst }: Props = $props();
+	let { best, worst, transparent, class: classProp }: Props = $props();
 
 	const icon = $derived(
 		{
@@ -19,9 +23,11 @@
 
 <div
 	class={[
-		worst === 1
-			? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-950/70 dark:text-yellow-200'
-			: 'bg-gray-100 text-gray-700 dark:bg-gray-900 dark:text-gray-300',
+		classProp,
+		!transparent &&
+			(worst === 1
+				? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-950/70 dark:text-yellow-200'
+				: 'bg-gray-100 text-gray-700 dark:bg-gray-900 dark:text-gray-300'),
 		'relative flex max-w-max items-center justify-center gap-2 overflow-hidden rounded-lg px-4 py-1 text-lg font-semibold whitespace-nowrap'
 	]}
 >

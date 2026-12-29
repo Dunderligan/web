@@ -15,6 +15,8 @@
 	};
 
 	let { table, rosterA, rosterB, division }: Props = $props();
+
+	const MAX_SHOWN_PLACEMENTS = 5;
 </script>
 
 <StandingsSection {table} {rosterA} {rosterB} {division} />
@@ -38,6 +40,10 @@
 			? averageLegacyRank(roster.members)
 			: averageRank(roster.members)}
 
+		{@const shownPlacements = roster.placements
+			.toSorted((a, b) => a.worst - b.worst || a.best - b.best)
+			.slice(0, MAX_SHOWN_PLACEMENTS)}
+
 		<div class="text-3xl">
 			{#if average}
 				<Rank rank={average} mode="full" class="w-14!" />
@@ -46,12 +52,20 @@
 			{/if}
 		</div>
 
-		<div class="dark gap-2">
-			{#each roster.placements as placement, i (placement.finalMatch?.id ?? i)}
-				<Placement {...placement} />
-			{:else}
-				—
-			{/each}
+		<div class="dark">
+			<div class="flex flex-wrap items-center justify-center gap-1">
+				{#each shownPlacements as placement, i (placement.finalMatch?.id ?? i)}
+					<Placement {...placement} />
+				{:else}
+					—
+				{/each}
+
+				{#if roster.placements.length > shownPlacements.length}
+					<div class="text-xl text-white">
+						+{roster.placements.length - shownPlacements.length}
+					</div>
+				{/if}
+			</div>
 		</div>
 
 		<div>
