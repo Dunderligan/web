@@ -98,9 +98,13 @@ export const roster = pgTable(
 			.notNull()
 			.references(() => group.id, { onDelete: 'cascade' }),
 		resigned: boolean().notNull().default(false),
-		initialSeed: integer()
+		initialSeed: integer(),
+		color: text()
 	},
-	(t) => [index('roster_name_gin_idx').using('gin', t.name.op('gin_trgm_ops'))]
+	(t) => [
+		index('roster_name_gin_idx').using('gin', t.name.op('gin_trgm_ops')),
+		check('roster_color_format', sql`${t.color} is null or ${t.color} ~ '^#[0-9a-f]{6}$'`)
+	]
 );
 
 export const socialPlatformEnum = pgEnum('social_platform', enumToPgEnum(SocialPlatform));

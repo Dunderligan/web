@@ -7,6 +7,7 @@ import {
 import {
 	CopyObjectCommand,
 	DeleteObjectCommand,
+	GetObjectCommand,
 	PutObjectCommand,
 	S3 as S3Client
 } from '@aws-sdk/client-s3';
@@ -32,6 +33,20 @@ class S3 {
 		});
 
 		await this.#client.send(command);
+	}
+
+	async getFile(key: string): Promise<Buffer> {
+		const command = new GetObjectCommand({
+			Bucket: this.#bucket,
+			Key: key
+		});
+
+		const response = await this.#client.send(command);
+		if (!response.Body) {
+			throw new Error(`S3 object has no body: ${key}`);
+		}
+
+		return Buffer.from(await response.Body.transformToByteArray());
 	}
 
 	async deleteFile(key: string) {

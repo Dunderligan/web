@@ -2,6 +2,7 @@
 	import type { OverlayDivision, OverlayRoster } from '#lib/overlay/types.ts';
 	import type { Table } from '#lib/server/standings.ts';
 	import Match from '../match/Match.svelte';
+	import DivisionSection from './DivisionSection.svelte';
 	import StandingsSection from './StandingsSection.svelte';
 
 	type Props = {
@@ -17,6 +18,8 @@
 </script>
 
 <StandingsSection {table} {rosterA} {rosterB} {division} />
+
+<DivisionSection {division} />
 
 <section class="absolute top-[550px] left-[1005px] flex w-[845px] gap-1.25">
 	{@render side(rosterA)}

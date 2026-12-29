@@ -3,7 +3,6 @@ import type {
 	Hero,
 	Match,
 	Member,
-	Placement,
 	PlacementWithFinalMatch,
 	Roster,
 	SeasonSummary,

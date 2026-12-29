@@ -285,8 +285,11 @@ describe('getFinalMatch', () => {
 });
 
 describe('getRosterPlacement', () => {
-	it('returns null when the final match lacks a round', () => {
-		expect(getRosterPlacement('a', 4, logicalMatch({ round: null }))).toBeNull();
+	it('returns an unbounded value when final match lacks round', () => {
+		expect(getRosterPlacement('a', 4, logicalMatch({ round: null }))).toEqual({
+			best: 1,
+			worst: 4
+		});
 	});
 
 	it('returns a null placement while the grand final is scheduled', () => {

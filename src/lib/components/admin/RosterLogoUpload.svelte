@@ -6,15 +6,15 @@
 	type Props = {
 		rosterName?: string;
 		rosterId: string;
-		onUpload?: () => void;
+		onUpload?: (color: string) => void;
 	};
 
 	let { rosterName, rosterId, onUpload }: Props = $props();
 
 	async function upload(file: File) {
 		const buffer = await file.arrayBuffer();
-		await uploadRosterLogo({ rosterId, file: buffer });
-		onUpload?.();
+		const { color } = await uploadRosterLogo({ rosterId, file: buffer });
+		onUpload?.(color);
 	}
 </script>
 

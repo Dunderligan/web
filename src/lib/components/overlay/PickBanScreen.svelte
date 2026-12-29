@@ -6,8 +6,15 @@
 	import HeroPortrait from '../ui/HeroPortrait.svelte';
 	import { bannedHeroes } from '#lib/pick-ban/util.ts';
 	import Icon from '../ui/Icon.svelte';
-	import { matchRoster } from '#lib/match.ts';
 	import RosterLogo from '../ui/RosterLogo.svelte';
+	import type { OverlayRoster } from '#lib/overlay/types.ts';
+
+	type Props = {
+		rosterA: OverlayRoster;
+		rosterB: OverlayRoster;
+	};
+
+	let { rosterA, rosterB }: Props = $props();
 
 	const context = PickBanContext.get();
 
@@ -40,7 +47,7 @@
 	};
 
 	function rosterBySlot(slot: MatchSlot) {
-		return matchRoster(context.match, slot);
+		return slot === MatchSlot.A ? rosterA : rosterB;
 	}
 </script>
 
@@ -73,7 +80,9 @@
 							{@const roster = rosterBySlot(bannedBy)}
 
 							{#if roster}
-								<RosterLogo id={roster.id} size="md" class="absolute bottom-0 left-0" />
+								<div class="absolute bottom-0 left-0" style:background-color={roster.color}>
+									<RosterLogo id={roster.id} size="md" />
+								</div>
 							{/if}
 						{/if}
 					</div>

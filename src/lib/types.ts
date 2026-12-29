@@ -209,6 +209,7 @@ export type Roster = {
 	slug: string;
 	resigned?: boolean;
 	initialSeed?: number | null;
+	color?: string | null;
 };
 
 export type RosterWithGroup<S, D, G> = Roster & {

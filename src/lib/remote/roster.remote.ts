@@ -11,6 +11,7 @@ import { memberSchema, socialSchema } from '#lib/schemas.ts';
 import s3 from '#lib/server/s3.ts';
 import cdn from '#lib/cdn.ts';
 import image from '#lib/server/image.ts';
+import { deriveLogoColor } from '#lib/server/logo-color.ts';
 
 /// Create a roster and add it to a group. If an associated teamId is not provided, a new team will be created.
 export const createRoster = command(
@@ -66,16 +67,22 @@ export const editRoster = command(
 		resigned: z.boolean().optional(),
 		members: z.array(memberSchema).optional(),
 		socials: z.array(socialSchema).optional(),
-		initialSeed: z.number().nullable().optional()
+		initialSeed: z.number().nullable().optional(),
+		color: z
+			.string()
+			.regex(/^#[0-9a-f]{6}$/i)
+			.transform((color) => color.toLowerCase())
+			.nullable()
+			.optional()
 	}),
-	async ({ id, teamId, name, resigned, members, socials, initialSeed }) => {
+	async ({ id, teamId, name, resigned, members, socials, initialSeed, color }) => {
 		await roleGuard(AuthRole.ADMIN);
 
 		await db.transaction(async (tx) => {
 			const tasks = [];
 
-			if (name || resigned !== undefined) {
-				tasks.push(updateInfo(tx, id, name, resigned, initialSeed));
+			if (name || resigned !== undefined || initialSeed !== undefined || color !== undefined) {
+				tasks.push(updateInfo(tx, id, name, resigned, initialSeed, color));
 			}
 
 			if (members) {
@@ -96,7 +103,8 @@ async function updateInfo(
 	rosterId: string,
 	name?: string,
 	resigned?: boolean,
-	initialSeed?: number | null
+	initialSeed?: number | null,
+	color?: string | null
 ) {
 	const newSlug = name ? toSlug(name) : undefined;
 
@@ -106,7 +114,8 @@ async function updateInfo(
 			name,
 			slug: newSlug,
 			resigned,
-			initialSeed
+			initialSeed,
+			color
 		})
 		.where(eq(schema.roster.id, rosterId));
 }
@@ -163,7 +172,12 @@ export const uploadRosterLogo = command(
 		await roleGuard(AuthRole.ADMIN);
 
 		const buffer = await image.convertToWebp(Buffer.from(file));
+		const color = await deriveLogoColor(buffer);
+
 		await s3.uploadImage(buffer, cdn.rosterLogoKey(rosterId));
+		await db.update(schema.roster).set({ color }).where(eq(schema.roster.id, rosterId));
+
+		return { color };
 	}
 );
 

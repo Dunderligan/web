@@ -12,6 +12,7 @@ import { createRoster, editRoster } from './roster.remote';
 import s3 from '#lib/server/s3.ts';
 import cdn from '#lib/cdn.ts';
 import image from '#lib/server/image.ts';
+import { deriveLogoColor } from '#lib/server/logo-color.ts';
 import submissionExport from '#lib/server/submission-export.ts';
 import { entityQuery } from '#lib/server/db/helpers.ts';
 
@@ -215,7 +216,11 @@ export const reviewTeamSubmission = command(
 
 		// Copy the user-uploaded submission logo to the proper roster location.
 		// This will overwrite any existing roster logo from a previous approval.
+		const logo = await s3.getFile(cdn.submissionLogoKey(submissionId));
+		const color = await deriveLogoColor(logo);
+
 		await s3.copyFile(cdn.submissionLogoKey(submissionId), cdn.rosterLogoKey(rosterId));
+		await db.update(schema.roster).set({ color }).where(eq(schema.roster.id, rosterId));
 
 		return { roster: { id: rosterId } };
 	}

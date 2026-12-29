@@ -7,6 +7,7 @@
 	import Breadcrumbs from '#lib/components/admin/Breadcrumbs.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import InputField from '#lib/components/form/InputField.svelte';
+	import ColorField from '#lib/components/form/ColorField.svelte';
 	import Label from '#lib/components/form/Label.svelte';
 	import RosterLogoUpload from '#lib/components/admin/RosterLogoUpload.svelte';
 	import SaveToast from '#lib/components/admin/SaveToast.svelte';
@@ -67,8 +68,14 @@
 			resigned: roster.resigned,
 			members: roster.members,
 			socials: team.socials,
-			initialSeed: roster.initialSeed
+			initialSeed: roster.initialSeed,
+			color: roster.color ?? null
 		});
+	}
+
+	function onLogoUpload(color: string) {
+		roster.color = color;
+		uploadedLogo = true;
 	}
 
 	async function onDeleteClick() {
@@ -203,17 +210,23 @@
 			/>
 		</Label>
 
-		<Label label="Logotyp">
-			<RosterLogoUpload
-				rosterName={roster.name}
-				rosterId={roster.id}
-				onUpload={() => (uploadedLogo = true)}
+		<Label label="Färg">
+			<ColorField
+				value={roster.color}
+				onchange={(color) => {
+					roster.color = color;
+					saveCtx.setDirty();
+				}}
 			/>
+		</Label>
+
+		<Label label="Logotyp">
+			<RosterLogoUpload rosterName={roster.name} rosterId={roster.id} onUpload={onLogoUpload} />
 		</Label>
 
 		{#if uploadedLogo}
 			<Notice kind="info">
-				Logotypen har laddats upp! Det kan dröja några minuter innan uppdateringen syns på hemsidan.
+				Logotypen har laddats upp! Det kan dröja några minuter innan logotypen syns på hemsidan.
 			</Notice>
 		{/if}
 

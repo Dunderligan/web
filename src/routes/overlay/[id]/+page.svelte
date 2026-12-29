@@ -2,6 +2,7 @@
 	import BracketScreen from '#lib/components/overlay/BracketScreen.svelte';
 	import LineupsScreen from '#lib/components/overlay/LineupsScreen.svelte';
 	import MatchRecordScreen from '#lib/components/overlay/MatchRecordScreen.svelte';
+	import MiscSection from '#lib/components/overlay/MiscSection.svelte';
 	import PickBanScreen from '#lib/components/overlay/PickBanScreen.svelte';
 	import ScreenWrapper from '#lib/components/overlay/ScreenWrapper.svelte';
 	import StatsScreen from '#lib/components/overlay/StatsScreen.svelte';
@@ -125,11 +126,13 @@
 				{:else if pickBanContext.status === RoomStatus.OPEN}
 					{@render placeholder('Väntar på att lagkaptener ska starta pick-ban')}
 				{:else}
-					<PickBanScreen />
+					<PickBanScreen rosterA={data.rosterA} rosterB={data.rosterB} />
 				{/if}
 			</ScreenWrapper>
 
-			<ScreenWrapper label="Extra" {showGuide}></ScreenWrapper>
+			<ScreenWrapper label="Extra" {showGuide}>
+				<MiscSection rosterA={data.rosterA} rosterB={data.rosterB} />
+			</ScreenWrapper>
 		{:else}
 			<div
 				class="m-2 flex grow flex-col items-center justify-center gap-2 rounded-xl bg-red-500 p-4 text-center font-display text-white"
