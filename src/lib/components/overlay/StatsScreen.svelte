@@ -24,7 +24,7 @@
 <DivisionSection {division} />
 
 <section
-	class="absolute top-[635px] left-[1005px] grid w-[845px] grid-flow-col grid-cols-3 grid-rows-4 gap-1.25 text-4xl font-bold *:flex *:h-[90px] *:items-center *:justify-center *:bg-overlay-fg"
+	class="absolute top-[635px] left-[1005px] grid w-[845px] grid-flow-col grid-cols-3 grid-rows-4 gap-1.25 text-4xl font-bold *:flex *:h-[90px] *:items-center *:justify-center *:bg-overlay-fg *:p-1"
 >
 	{@render side(rosterA)}
 
@@ -75,7 +75,7 @@
 			</div>
 		</div>
 
-		<div>
+		<div class="text-center">
 			{roster.playedIn
 				.map((season) => `S${season.name.split(' ').at(-1)}`)
 				.sort((a, b) => a.localeCompare(b))
