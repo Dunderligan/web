@@ -13,26 +13,43 @@
 	import MatchActions from './MatchActions.svelte';
 	import Note from '../ui/Note.svelte';
 	import { resolve } from '$app/paths';
+	import type { BracketStyle } from './Bracket.svelte';
 
 	type Props = {
 		match: MatchWithSeeds;
 		seasonSlug: string;
 		hoveredRosterId?: string | null;
+		style?: BracketStyle;
 	};
 
-	let { match, seasonSlug, hoveredRosterId = $bindable(null) }: Props = $props();
+	let { match, seasonSlug, hoveredRosterId = $bindable(null), style = 'neutral' }: Props = $props();
 
 	const logicalMatch = $derived(matchToLogical(match));
 	const showScore = $derived(hasMatchScore(logicalMatch));
+
+	const colorClasses = $derived(
+		{
+			neutral: {
+				default: 'bg-gray-100 dark:bg-gray-900/80',
+				winner: 'bg-gray-200/80 dark:bg-gray-900'
+			},
+			overlay: {
+				default: 'bg-overlay-fg/70',
+				winner: 'bg-overlay-fg'
+			}
+		}[style]
+	);
 </script>
 
 <div class="match relative h-(--match-height) w-(--match-width) rounded-lg">
 	<MatchInfoRow
-		class="h-(--info-row-height) rounded-t-lg bg-gray-100 pr-6 pl-2 dark:bg-gray-900"
+		class={[colorClasses.default, 'h-(--info-row-height) rounded-t-lg pr-6 pl-2']}
 		{match}
 	/>
 
-	<MatchActions {match} class="absolute top-0 right-0.5" kind="tiny" />
+	{#if style !== 'overlay'}
+		<MatchActions {match} class="absolute top-0 right-0.5" kind="tiny" />
+	{/if}
 
 	{@render teamSlot(MatchSlot.A)}
 
@@ -56,7 +73,7 @@
 		onmouseleave={() => (hoveredRosterId = null)}
 		class={[
 			classProp,
-			winner ? 'bg-gray-200/80 dark:bg-gray-900' : 'bg-gray-100 dark:bg-gray-900/80',
+			winner ? colorClasses.winner : colorClasses.default,
 			hoveredRosterId === roster?.id && 'bg-gray-300! dark:bg-gray-800!',
 			'relative flex h-(--slot-height) cursor-default items-center pr-4 text-base font-medium text-gray-600 dark:text-gray-400'
 		]}

@@ -27,14 +27,7 @@
 	// svelte-ignore state_referenced_locally
 	PickBanContext.set(
 		new PickBanContext({
-			catalog: { maps: data.maps, heroes: data.heroes },
-			gamemodes: data.gamemodes,
-			config: data.config,
-			initialState: data.state,
-			match: data.match,
-			roomId: data.roomId,
-			teamAMembers: data.teamAMembers,
-			teamBMembers: data.teamBMembers,
+			...data.pickBan,
 			user: data.user,
 			onActionError: onError
 		})

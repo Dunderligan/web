@@ -15,9 +15,13 @@
 			xs: 'size-7 rounded',
 			sm: 'size-12 rounded-md',
 			md: 'size-20 rounded-xl',
-			full: 'h-full aspect-square rounded-none'
+			full: 'rounded-none'
 		}[size]
 	);
 </script>
 
-<img src="/heroes/{hero.slug}.webp" alt={hero.name} class={[sizeClass, classProp]} />
+<img
+	src="/heroes/{hero.slug}.webp"
+	alt={hero.name}
+	class={[sizeClass, classProp, 'object-cover object-center']}
+/>

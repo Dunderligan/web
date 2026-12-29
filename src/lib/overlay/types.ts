@@ -3,7 +3,10 @@ import type {
 	Hero,
 	Match,
 	Member,
+	Placement,
+	PlacementWithFinalMatch,
 	Roster,
+	SeasonSummary,
 	UnresolvedMatch
 } from '#lib/types.ts';
 
@@ -18,6 +21,8 @@ export type OverlayRosterMember = Member & {
 export type OverlayRoster = Roster & {
 	matches: Match[];
 	members: OverlayRosterMember[];
+	playedIn: SeasonSummary[];
+	placements: PlacementWithFinalMatch[];
 };
 
 export type OverlayDivision = FullNestedDivision & {

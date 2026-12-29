@@ -163,8 +163,12 @@ export function getRosterPlacement(
 	rosterId: string,
 	rosterCount: number,
 	finalMatch: LogicalMatch | null
-): Placement | null {
-	if (!finalMatch || finalMatch.round == null) return null;
+): Placement {
+	if (!finalMatch || finalMatch.round == null)
+		return {
+			best: 1,
+			worst: rosterCount
+		};
 
 	const round = finalMatch.round;
 	const worst = Math.min(Math.pow(2, round + 1), rosterCount);

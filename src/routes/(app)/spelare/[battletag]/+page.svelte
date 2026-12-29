@@ -225,9 +225,9 @@
 				{@const { rank, tier, sr } = membership}
 
 				{#if rank && tier}
-					<Rank rank={{ rank, tier }} collapse />
+					<Rank rank={{ rank, tier }} mode="responsive" />
 				{:else if sr}
-					<Rank rank={{ sr }} collapse />
+					<Rank rank={{ sr }} mode="responsive" />
 				{/if}
 			{/snippet}
 		{/if}

@@ -421,6 +421,8 @@ export type Placement = {
 	worst: number;
 };
 
+export type PlacementWithFinalMatch = Placement & { finalMatch: MatchWithContextSummary | null };
+
 export type SearchItem = {
 	id: string;
 	href: ResolvedPathname;

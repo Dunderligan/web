@@ -4,7 +4,8 @@ import {
 	DecisionPoint,
 	type RecordedDecision,
 	MapOutcome,
-	RoomStatus
+	RoomStatus,
+	type HeroCatalogEntry
 } from './types';
 
 /** Returns the recorded decision for a point, if any. */
@@ -54,4 +55,27 @@ export function slotToOutcome(slot: MatchSlot | null): MapOutcome {
 
 export function isClosed(status: RoomStatus): boolean {
 	return status === RoomStatus.FINISHED || status === RoomStatus.CANCELLED;
+}
+
+export function bannedHeroes(
+	map: RoomMapState,
+	catalog: readonly HeroCatalogEntry[]
+): { hero: HeroCatalogEntry; slot: MatchSlot }[] {
+	return [DecisionPoint.FIRST_BAN, DecisionPoint.SECOND_BAN]
+		.map((point) => {
+			const decision = decisionAt(map, point);
+			if (!decision) return null;
+
+			const heroId = bannedHeroId(decision);
+			if (!heroId) return null;
+
+			const hero = catalog.find((h) => h.id === heroId);
+			if (!hero) return null;
+
+			return {
+				hero,
+				slot: decision!.slot
+			};
+		})
+		.filter((entry) => entry !== null);
 }

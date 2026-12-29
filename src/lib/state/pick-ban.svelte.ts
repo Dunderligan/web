@@ -32,6 +32,17 @@ const PRESENCE_HEARTBEAT_INTERVAL_MS = 15 * 1000;
 
 export type ConnectionState = 'connected' | 'loading' | 'disconnected';
 
+export type PickBanContextInit = {
+	roomId: string;
+	catalog: RuleCatalog;
+	gamemodes: GamemodeCatalogEntry[];
+	config: ResolvedPickBanConfig;
+	match: MatchWithContextSummary;
+	teamAMembers: MemberWithProfile[];
+	teamBMembers: MemberWithProfile[];
+	initialState: RoomSnapshot;
+};
+
 /**
  * Client-side reactive state for a pick-ban room.
  *
@@ -120,15 +131,7 @@ export class PickBanContext {
 		initialState,
 		user,
 		onActionError
-	}: {
-		roomId: string;
-		catalog: RuleCatalog;
-		gamemodes: GamemodeCatalogEntry[];
-		config: ResolvedPickBanConfig;
-		match: MatchWithContextSummary;
-		teamAMembers: MemberWithProfile[];
-		teamBMembers: MemberWithProfile[];
-		initialState: RoomSnapshot;
+	}: PickBanContextInit & {
 		user: User | null;
 		onActionError?: (error: unknown) => void;
 	}) {

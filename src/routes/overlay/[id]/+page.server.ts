@@ -2,15 +2,18 @@ import { compareMatchDates, matchDivision } from '#lib/match.js';
 import type { OverlayRoster } from '#lib/overlay/types.js';
 import { db, schema } from '#lib/server/db.js';
 import {
+	bracketQuery,
 	fullGroupQuery,
 	matchQuery,
+	matchRoomSummaryQuery,
 	matchWithContextSummaryQuery,
 	memberQuery,
 	nestedDivisionQuery,
 	nestedGroupSummaryQuery
 } from '#lib/server/db/helpers.js';
 import { hiddenMatchFilter } from '#lib/server/db/hidden.js';
-import { generateDivisionStandings } from '#lib/server/standings.js';
+import { loadPickBanRoom } from '#lib/server/pick-ban/load.js';
+import { generateDivisionStandings, retrieveRosterPlacements } from '#lib/server/standings.js';
 import { MatchState } from '#lib/types.ts';
 import { aggregateGroups } from '#lib/util.js';
 import { error } from '@sveltejs/kit';
@@ -19,6 +22,10 @@ import { countDistinct, eq } from 'drizzle-orm';
 export const load = async ({ params, locals }) => {
 	const match = await db.query.match.findFirst({
 		...matchWithContextSummaryQuery,
+		with: {
+			...matchWithContextSummaryQuery.with,
+			rooms: matchRoomSummaryQuery
+		},
 		where: {
 			...hiddenMatchFilter(locals.user),
 			id: params.id
@@ -28,7 +35,6 @@ export const load = async ({ params, locals }) => {
 	if (!match) {
 		throw error(404, 'Match not found');
 	}
-
 	if (!match.rosterA || !match.rosterB) {
 		throw error(400, 'Match does not have both rosters assigned');
 	}
@@ -38,7 +44,8 @@ export const load = async ({ params, locals }) => {
 		throw new Error('Match does not belong to a division');
 	}
 
-	const [totalPlayers, divisionData] = await Promise.all([
+	const [bracket, totalPlayers, division] = await Promise.all([
+		getBracket(match.bracket?.id ?? null),
 		getDivisionPlayerCount(divisionId),
 		db.query.division.findFirst({
 			...nestedDivisionQuery,
@@ -51,21 +58,21 @@ export const load = async ({ params, locals }) => {
 			}
 		})
 	]);
-
-	if (!divisionData) {
+	if (!division) {
 		throw error(404, 'Division not found');
 	}
 
-	const standings = generateDivisionStandings(divisionData, {
-		legacy: divisionData?.season.legacyRanks
+	const standings = generateDivisionStandings(division, {
+		legacy: division?.season.legacyRanks
 	});
 
-	const { groups, ...division } = divisionData;
+	const { groups, ...divisionRest } = division;
 	const { rosters, matches } = aggregateGroups(groups);
 
-	const [rosterA, rosterB] = await Promise.all([
+	const [rosterA, rosterB, pickBan] = await Promise.all([
 		getRosterInfo(match.rosterA.id),
-		getRosterInfo(match.rosterB.id)
+		getRosterInfo(match.rosterB.id),
+		match.rooms[0] ? loadPickBanRoom(match.rooms[0].id, locals.user) : Promise.resolve(null)
 	]);
 
 	return {
@@ -73,8 +80,10 @@ export const load = async ({ params, locals }) => {
 		standings,
 		rosterA,
 		rosterB,
+		pickBan,
+		bracket,
 		division: {
-			...division,
+			...divisionRest,
 			rosters,
 			matches,
 			totalPlayers
@@ -135,7 +144,9 @@ async function getRosterInfo(rosterId: string): Promise<OverlayRoster> {
 				columns: {},
 				with: {
 					rosters: {
-						columns: {},
+						columns: {
+							id: true
+						},
 						with: {
 							group: nestedGroupSummaryQuery
 						}
@@ -149,14 +160,39 @@ async function getRosterInfo(rosterId: string): Promise<OverlayRoster> {
 		throw error(404, 'Roster not found');
 	}
 
-	const { matchesAsA, matchesAsB, ...rest } = data;
+	const { matchesAsA, matchesAsB, team, ...rest } = data;
 
 	const matches = [...matchesAsA, ...matchesAsB].sort((a, b) => compareMatchDates(a, b));
+	const playedIn = team.rosters.map((r) => r.group.division.season);
+
+	const placements = await retrieveRosterPlacements(team.rosters.map((r) => r.id));
+	placements.delete(rosterId); // ignore the current roster's active placement
 
 	return {
 		...rest,
-		matches
+		matches,
+		playedIn,
+		placements: placements.values().toArray()
 	};
+}
+
+async function getBracket(bracketId: string | null) {
+	if (!bracketId) return null;
+
+	return await db.query.bracket.findFirst({
+		...bracketQuery,
+		where: {
+			id: bracketId
+		},
+		with: {
+			matches: {
+				...matchQuery,
+				orderBy: {
+					order: 'asc'
+				}
+			}
+		}
+	});
 }
 
 // overall

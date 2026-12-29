@@ -5,13 +5,8 @@
 	import { matchRoster, matchSlots } from '#lib/match.ts';
 	import RosterLogo from '../ui/RosterLogo.svelte';
 	import Button from '../ui/Button.svelte';
-	import {
-		DecisionPoint,
-		MapOutcome,
-		RoomMapReportState,
-		type HeroCatalogEntry
-	} from '#lib/pick-ban/index.ts';
-	import { bannedHeroId, decisionAt, slotToOutcome } from '#lib/pick-ban/util.ts';
+	import { MapOutcome, RoomMapReportState } from '#lib/pick-ban/index.ts';
+	import { bannedHeroes, slotToOutcome } from '#lib/pick-ban/util.ts';
 	import Waiting from './Waiting.svelte';
 	import { page } from '$app/state';
 	import { isAdmin } from '#lib/auth-role.ts';
@@ -54,15 +49,9 @@
 		return context.gamemodes.find((gamemode) => gamemode.id === pickedMap.gamemodeId) ?? null;
 	});
 
-	const bannedHeroes = $derived.by(() => {
-		const map = context.currentMap;
-		if (!map) return [];
-
-		return [DecisionPoint.FIRST_BAN, DecisionPoint.SECOND_BAN]
-			.map((point) => bannedHeroId(decisionAt(map, point)))
-			.map((heroId) => (heroId ? context.catalog.heroes.find((hero) => hero.id === heroId) : null))
-			.filter((hero): hero is HeroCatalogEntry => hero !== null && hero !== undefined);
-	});
+	const bans = $derived(
+		context.currentMap ? bannedHeroes(context.currentMap, context.catalog.heroes) : []
+	);
 </script>
 
 {#snippet description(text: string)}
@@ -183,7 +172,7 @@
 			<span class="mb-1">Bans</span>
 
 			<div class="flex flex-wrap gap-2">
-				{#each bannedHeroes as hero (hero.id)}
+				{#each bans as { hero } (hero.id)}
 					<BannedHero {hero} />
 				{/each}
 			</div>

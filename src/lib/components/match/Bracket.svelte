@@ -1,3 +1,7 @@
+<script lang="ts" module>
+	export type BracketStyle = 'neutral' | 'overlay';
+</script>
+
 <script lang="ts">
 	import {
 		buildBracketLayout,
@@ -17,15 +21,28 @@
 		matches: MatchWithSeeds[];
 		seasonSlug: string;
 		format: BracketFormat;
+		style?: BracketStyle;
 	};
 
-	let { class: classProp, matches, seasonSlug, format }: Props = $props();
+	let { class: classProp, matches, seasonSlug, format, style = 'neutral' }: Props = $props();
 
 	let hoveredRosterId = $state<string | null>(null);
 
 	const layout = $derived(buildBracketLayout(matches, format));
-
 	const edges = $derived(orderEdgesForPainting(layout.edges, hoveredRosterId));
+
+	const edgeClasses = $derived(
+		{
+			neutral: {
+				default: 'stroke-gray-100 dark:stroke-gray-900',
+				highlighted: 'stroke-gray-300 dark:stroke-gray-800'
+			},
+			overlay: {
+				default: 'stroke-overlay-fg',
+				highlighted: 'stroke-white'
+			}
+		}[style]
+	);
 </script>
 
 <div
@@ -43,9 +60,7 @@
 				d={edge.path}
 				class={[
 					'fill-none stroke-[2px]',
-					highlighted
-						? 'stroke-gray-300 dark:stroke-gray-800'
-						: 'stroke-gray-100 dark:stroke-gray-900'
+					highlighted ? edgeClasses.highlighted : edgeClasses.default
 				]}
 			/>
 		{/each}
@@ -54,7 +69,7 @@
 	{#each layout.nodes as node (node.match.id)}
 		{#if node.visible}
 			<div class="absolute" style="left: {node.x}px; top: {node.y}px">
-				<BracketMatch {seasonSlug} match={node.match} bind:hoveredRosterId />
+				<BracketMatch {seasonSlug} {style} match={node.match} bind:hoveredRosterId />
 			</div>
 		{/if}
 	{/each}

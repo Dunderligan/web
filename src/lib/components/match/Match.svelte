@@ -27,6 +27,7 @@
 		hideDivision?: boolean;
 		size?: 'md' | 'sm' | 'xs';
 		transparent?: boolean;
+		class?: ClassValue;
 	};
 
 	let {
@@ -35,7 +36,8 @@
 		mainRosterId,
 		hideDivision = false,
 		size = 'md',
-		transparent = false
+		transparent = false,
+		class: classProp
 	}: Props = $props();
 
 	const prefs = PreferencesState.get();
@@ -71,6 +73,7 @@
 
 <div
 	class={[
+		classProp,
 		size === 'xs' ? 'py-2.5 pr-10 pl-6' : 'px-6 py-3',
 		!transparent && 'bg-gray-100 dark:bg-gray-900',
 		'relative shrink-0 rounded-lg'

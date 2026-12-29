@@ -9,10 +9,14 @@
 	import Bracket from '#lib/components/match/Bracket.svelte';
 	import Subheading from '#lib/components/ui/Subheading.svelte';
 	import type {
-		UnresolvedMatch,
-		Roster,
+		Match,
 		TabItem,
-		MatchWithSeedsAndContextSummary
+		MatchWithSeedsAndContextSummary,
+		MatchRosterWithSeed,
+		MatchRoster,
+		Roster,
+		UnresolvedMatch,
+		MatchWithContextSummary
 	} from '#lib/types.ts';
 	import SeasonStateChip from '#lib/components/ui/SeasonStateChip.svelte';
 	import MatchList from '#lib/components/match/MatchList.svelte';
@@ -113,32 +117,55 @@
 		});
 	}
 
-	function resolveRoster(id?: string | null): (Roster & { seed: number }) | null {
-		const roster = division.rosters.find((roster) => roster.id === id) ?? null;
-		if (!roster) return null;
+	function resolveRoster(rosterId: string | null): Roster | null {
+		if (!rosterId) return null;
+		return division.rosters.find((roster) => roster.id === rosterId) ?? null;
+	}
 
+	function resolveMatch(match: UnresolvedMatch): MatchWithContextSummary {
+		const rosterA = resolveRoster(match.rosterAId);
+		const rosterB = resolveRoster(match.rosterBId);
+
+		return {
+			...match,
+			rosterA,
+			rosterB,
+			bracket: null,
+			group: null
+		};
+	}
+
+	function findRosterSeed(rosterId: string): number | null {
 		for (const division of divisions) {
 			for (const table of division.tables) {
-				const standing = table.standings
-					.map((standing, i) => ({ ...standing, seed: i + 1 }))
-					.find((standing) => standing.rosterId === roster.id);
-
-				if (standing) {
-					return { ...roster, seed: standing.seed };
+				for (let i = 0; i < table.standings.length; i++) {
+					if (table.standings[i].rosterId === rosterId) {
+						return i + 1;
+					}
 				}
 			}
 		}
 
-		return { ...roster, seed: -1 };
+		return null;
 	}
 
-	function resolveMatch(match: UnresolvedMatch): MatchWithSeedsAndContextSummary {
+	function populateRosterWithSeed(roster: MatchRoster | null): MatchRosterWithSeed | null {
+		if (!roster) return null;
+		const seed = findRosterSeed(roster.id);
+		if (seed === null) return null;
 		return {
-			rosterA: resolveRoster(match.rosterAId),
-			rosterB: resolveRoster(match.rosterBId),
+			...roster,
+			seed
+		};
+	}
+
+	function populateMatchWithSeeds(match: Match): MatchWithSeedsAndContextSummary {
+		return {
+			...match,
+			rosterA: populateRosterWithSeed(match.rosterA),
+			rosterB: populateRosterWithSeed(match.rosterB),
 			bracket: null,
-			group: null,
-			...match
+			group: null
 		};
 	}
 </script>
@@ -206,7 +233,7 @@
 			<section>
 				{#each division.tables as table (table.id)}
 					{@const resolvedStandings = table.standings.map(({ rosterId, score }) => ({
-						roster: resolveRoster(rosterId)!,
+						roster: division.rosters.find((roster) => roster.id === rosterId)!,
 						score
 					}))}
 
@@ -278,7 +305,7 @@
 
 				<Bracket
 					seasonSlug={season.slug}
-					matches={bracket.matches.map(resolveMatch)}
+					matches={bracket.matches.map(populateMatchWithSeeds)}
 					format={bracket.format}
 				/>
 

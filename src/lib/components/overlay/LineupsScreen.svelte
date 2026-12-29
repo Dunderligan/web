@@ -1,39 +1,39 @@
 <script lang="ts">
 	import type { OverlayRoster } from '#lib/overlay/types.ts';
-	import type { ClassValue } from 'svelte/elements';
 	import HeroPortrait from '../ui/HeroPortrait.svelte';
 	import RoleIcon from '../ui/RoleIcon.svelte';
 	import Rank from '../ui/Rank.svelte';
 	import Icon from '../ui/Icon.svelte';
+	import { isPlayerRole } from '#lib/util.ts';
 
 	type Props = {
-		class?: ClassValue;
 		rosterA: OverlayRoster;
 		rosterB: OverlayRoster;
 	};
 
-	let { class: classProp, rosterA, rosterB }: Props = $props();
+	let { rosterA, rosterB }: Props = $props();
+
+	const MAX_SHOWN_MEMBERS = 10;
 </script>
 
-<div class={[classProp, 'relative h-270 text-white']}>
-	{@render side(rosterA, 70, 380)}
-	{@render side(rosterB, 1005, 380, true)}
-</div>
+{@render side(rosterA, 70, 380)}
+{@render side(rosterB, 1005, 380, true)}
 
 {#snippet side(roster: OverlayRoster, x: number, y: number, reverse: boolean = false)}
+	{@const shownMembers = roster.members
+		.filter((m) => isPlayerRole(m.role))
+		.slice(0, MAX_SHOWN_MEMBERS)}
+
 	<section
 		style:left="{x}px"
 		style:top="{y}px"
 		style:direction={reverse ? 'rtl' : 'ltr'}
-		class={[
-			classProp,
-			'absolute grid auto-rows-[58px] grid-cols-[174px_58px_480px_115px] gap-1.25 text-4xl font-bold *:flex *:items-center'
-		]}
+		class="absolute grid auto-rows-[58px] grid-cols-[174px_58px_480px_115px] gap-1.25 text-4xl font-bold *:flex *:items-center"
 	>
-		{#each roster.members as member (member.player.id)}
+		{#each shownMembers as member (member.player.id)}
 			<div class="flex items-center bg-overlay-fg">
 				{#each member.player.signatureHeroes as { hero } (hero.slug)}
-					<HeroPortrait {hero} size="full" />
+					<HeroPortrait {hero} size="full" class="h-full" />
 				{/each}
 			</div>
 

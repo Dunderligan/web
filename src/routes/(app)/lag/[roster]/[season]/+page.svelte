@@ -55,6 +55,10 @@
 				};
 			})
 	);
+
+	const showPlacement = $derived(
+		data.placement.worst === data.placement.best || (season.endedAt && season.endedAt < new Date())
+	);
 </script>
 
 <Meta
@@ -128,7 +132,7 @@
 			{/if}
 		</div>
 
-		{#if data.placement}
+		{#if showPlacement}
 			<Field title="Placering">
 				<Placement {...data.placement} />
 			</Field>

@@ -1,29 +1,14 @@
-import { getFinalMatch, getRosterPlacement, matchToLogical } from '#lib/match.ts';
-import { db, schema } from '#lib/server/db.ts';
+import { db } from '#lib/server/db.ts';
 import {
 	entityQuery,
-	matchCardQuery,
 	memberQuery,
 	nestedDivisionQuery,
 	nestedGroupQuery
 } from '#lib/server/db/helpers.ts';
 import { hiddenGroupFilter } from '#lib/server/db/hidden.ts';
 import overwatch from '#lib/server/overwatch.ts';
+import { retrieveRosterPlacements } from '#lib/server/standings.js';
 import { error } from '@sveltejs/kit';
-import { eq, inArray, not, sql, and } from 'drizzle-orm';
-
-const finalMatchQuery = {
-	...matchCardQuery,
-	limit: 1,
-	where: {
-		round: {
-			isNotNull: true
-		}
-	},
-	orderBy: {
-		round: 'asc'
-	}
-} as const;
 
 export const load = async ({ params, locals }) => {
 	const battletag = params.battletag.replace('-', '#');
@@ -50,9 +35,7 @@ export const load = async ({ params, locals }) => {
 					roster: {
 						...entityQuery,
 						with: {
-							group: nestedGroupQuery,
-							matchesAsA: finalMatchQuery,
-							matchesAsB: finalMatchQuery
+							group: nestedGroupQuery
 						}
 					}
 				}
@@ -81,41 +64,24 @@ export const load = async ({ params, locals }) => {
 		throw error(404);
 	}
 
-	const divisionIds = player.memberships.map((m) => m.roster.group.division.id);
+	const placements = await retrieveRosterPlacements(player.memberships.map((m) => m.roster.id));
 
-	const { group, roster } = schema;
-
-	const divisionCounts = await db
-		.select({
-			divisionId: group.divisionId,
-			rosterCount: sql<number>`count(*)`
-		})
-		.from(roster)
-		.innerJoin(group, eq(roster.groupId, group.id))
-		.where(and(inArray(group.divisionId, divisionIds), not(roster.resigned)))
-		.groupBy(group.divisionId);
-
-	const rosterCountByDivision = new Map(
-		divisionCounts.map((tuple) => [tuple.divisionId, tuple.rosterCount])
-	);
-
-	// calculate placements and final matches to each membership
 	const memberships = player.memberships.map(({ roster, ...membership }) => {
-		const rosterCount = rosterCountByDivision.get(roster.group.division.id) ?? 0;
-
-		const finalMatch = getFinalMatch([...roster.matchesAsA, ...roster.matchesAsB]);
-
-		const placement = getRosterPlacement(
-			roster.id,
-			rosterCount,
-			finalMatch ? matchToLogical(finalMatch) : null
-		);
+		if (placements.has(roster.id)) {
+			const { finalMatch, ...placement } = placements.get(roster.id)!;
+			return {
+				...membership,
+				roster,
+				finalMatch,
+				placement
+			};
+		}
 
 		return {
 			...membership,
 			roster,
-			finalMatch,
-			placement
+			finalMatch: null,
+			placement: null
 		};
 	});
 
