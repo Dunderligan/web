@@ -53,7 +53,14 @@
 		</div>
 
 		<div class="dark">
-			<div class="flex flex-wrap items-center justify-center gap-1">
+			<div
+				class={[
+					shownPlacements.length === 1 && 'scale-150',
+					shownPlacements.length === 2 && 'scale-125',
+					shownPlacements.length === 3 && 'scale-110',
+					'flex flex-wrap items-center justify-center gap-1'
+				]}
+			>
 				{#each shownPlacements as placement, i (placement.finalMatch?.id ?? i)}
 					<Placement {...placement} />
 				{:else}
