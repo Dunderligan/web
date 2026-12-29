@@ -9,8 +9,11 @@
 
 	let { division }: Props = $props();
 
+	const allMatches = $derived(
+		division.matches.filter((match) => match.state !== MatchState.CANCELLED)
+	);
 	const playedMatches = $derived(
-		division.matches.filter((match) => match.state === MatchState.PLAYED)
+		allMatches.filter((match) => match.state !== MatchState.SCHEDULED)
 	);
 </script>
 
@@ -21,7 +24,7 @@
 		{@render stat('ph:user', `${division.totalPlayers} spelare`)}
 		{@render stat(
 			'ph:sword',
-			`${playedMatches.length}/${division.matches.length} matcher spelade i grundserien`
+			`${playedMatches.length}/${allMatches.length} matcher spelade i grundserien`
 		)}
 
 		{#snippet stat(icon: string, text: string)}
