@@ -4,7 +4,7 @@
 
 	type Props = {
 		hero: Hero;
-		size?: 'xs' | 'sm' | 'md';
+		size?: 'xs' | 'sm' | 'md' | 'full';
 		class?: ClassValue;
 	};
 
@@ -14,7 +14,8 @@
 		{
 			xs: 'size-7 rounded',
 			sm: 'size-12 rounded-md',
-			md: 'size-20 rounded-xl'
+			md: 'size-20 rounded-xl',
+			full: 'h-full aspect-square rounded-none'
 		}[size]
 	);
 </script>

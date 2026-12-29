@@ -15,12 +15,18 @@
 
 	type Props = {
 		class?: ClassValue;
-		collapse?: boolean;
+		/**
+		 * The display mode of the rank.
+		 * `full` always shows the rank icon, name, and tier.
+		 * `responsive` shows the rank icon and name on larger screens, and only the icon on smaller screens.
+		 * `compact` only shows the rank icon and tier.
+		 */
+		mode?: 'full' | 'responsive' | 'compact';
 		rank: AnyRank;
 		hideLabel?: boolean;
 	};
 
-	let { class: classProp, collapse, rank: fullRank, hideLabel = false }: Props = $props();
+	let { class: classProp, mode = 'full', rank: fullRank, hideLabel = false }: Props = $props();
 
 	const rank = $derived(getRank(fullRank));
 
@@ -49,8 +55,8 @@
 
 	{#if !hideLabel}
 		<span>
-			{#if !isLegacyRank(fullRank)}
-				<span class={[collapse && 'hidden sm:inline']}>{capitalize(rank)}</span>
+			{#if !isLegacyRank(fullRank) && mode !== 'compact'}
+				<span class={[mode === 'responsive' && 'hidden sm:inline']}>{capitalize(rank)}</span>
 			{/if}
 			<span>{getTierLabel(fullRank)}</span>
 		</span>

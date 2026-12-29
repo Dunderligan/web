@@ -282,4 +282,8 @@
 	--color-indigo-800: oklch(39.8% 0.195 277.366);
 	--color-indigo-900: oklch(35.9% 0.144 278.697);
 	--color-indigo-950: oklch(25.7% 0.09 281.288);
+
+	--color-overlay-bg: #222222;
+	--color-overlay-fg: #323232;
+	--color-overlay-accent: #ae548d;
 }

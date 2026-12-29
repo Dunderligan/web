@@ -1,6 +1,11 @@
 <script lang="ts">
+	import Footer from '#lib/components/structure/Footer.svelte';
+	import Navbar from '#lib/components/structure/Navbar.svelte';
+
 	let { children } = $props();
 </script>
+
+<Navbar />
 
 <div id="background" class="fixed top-0 min-h-140 w-full min-w-lg"></div>
 
@@ -14,6 +19,8 @@
 
 	{@render children?.()}
 </div>
+
+<Footer />
 
 <style>
 	#background {

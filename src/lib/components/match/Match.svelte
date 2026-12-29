@@ -26,6 +26,7 @@
 		mainRosterId?: string;
 		hideDivision?: boolean;
 		size?: 'md' | 'sm' | 'xs';
+		transparent?: boolean;
 	};
 
 	let {
@@ -33,7 +34,8 @@
 		seasonSlug: seasonSlugProp,
 		mainRosterId,
 		hideDivision = false,
-		size = 'md'
+		size = 'md',
+		transparent = false
 	}: Props = $props();
 
 	const prefs = PreferencesState.get();
@@ -70,20 +72,23 @@
 <div
 	class={[
 		size === 'xs' ? 'py-2.5 pr-10 pl-6' : 'px-6 py-3',
-		'relative shrink-0 rounded-lg bg-gray-100 dark:bg-gray-900'
+		!transparent && 'bg-gray-100 dark:bg-gray-900',
+		'relative shrink-0 rounded-lg'
 	]}
 >
-	<MatchActions {match} class="absolute top-1.5 right-1.5" />
+	{#if size !== 'xs'}
+		<MatchActions {match} class="absolute top-1.5 right-1.5" />
 
-	<MatchInfoRow
-		{match}
-		{hideDivision}
-		group={match.group}
-		bracket={match.bracket}
-		class="pb-0"
-		short={size === 'sm'}
-		center
-	/>
+		<MatchInfoRow
+			{match}
+			{hideDivision}
+			group={match.group}
+			bracket={match.bracket}
+			class="pb-0"
+			short={size === 'sm'}
+			center
+		/>
+	{/if}
 
 	<div class="flex flex-col gap-2 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-stretch">
 		{@render teamSlot({ slot: leftSlot, class: 'flex-row sm:flex-row-reverse', showSpoiler: true })}

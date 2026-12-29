@@ -11,11 +11,15 @@
 	import twitchImage from '#lib/assets/images/twitch.avif';
 	import { socials } from '#lib/socials.js';
 	import cdn from '#lib/cdn.js';
+	import Navbar from '#lib/components/structure/Navbar.svelte';
+	import Footer from '#lib/components/structure/Footer.svelte';
 
 	let { data } = $props();
 </script>
 
 <Meta />
+
+<Navbar alwaysWhiteTextAtTop />
 
 <header class="relative h-200 w-full px-4">
 	<video
@@ -117,6 +121,8 @@
 		</div>
 	</Card>
 </PageSection>
+
+<Footer />
 
 <style>
 	h1 {

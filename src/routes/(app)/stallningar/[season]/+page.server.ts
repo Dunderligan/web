@@ -1,11 +1,12 @@
 import { compareMatchDates } from '#lib/match.ts';
 import { db } from '#lib/server/db.ts';
 import {
-	matchColumns,
 	divisionOrder,
 	fullGroupQuery,
 	matchRoomSummaryQuery,
-	bracketQuery
+	bracketQuery,
+	matchCardQuery,
+	divisionQuery
 } from '#lib/server/db/helpers.ts';
 import { hiddenSeasonFilter } from '#lib/server/db/hidden.js';
 import { generateDivisionStandings } from '#lib/server/standings.ts';
@@ -34,22 +35,17 @@ export const load = async ({ params, locals }) => {
 		},
 		with: {
 			divisions: {
+				...divisionQuery,
 				orderBy: (t) => divisionOrder(t.name),
-				columns: {
-					seasonId: false
-				},
 				with: {
 					brackets: {
 						...bracketQuery,
 						orderBy: (t) => divisionOrder(t.name),
 						with: {
 							matches: {
+								...matchCardQuery,
 								orderBy: {
 									order: 'asc'
-								},
-								columns: matchColumns,
-								with: {
-									rooms: matchRoomSummaryQuery
 								}
 							}
 						}
