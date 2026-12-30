@@ -32,6 +32,8 @@
 		return heroes;
 	});
 
+	const firstMapFirstBanSlot = $derived(context.state.maps.at(0)?.firstBanSlot);
+
 	const allBans = $derived(
 		context.state.maps.flatMap((map) => bannedHeroes(map, context.catalog.heroes))
 	);
@@ -94,6 +96,12 @@
 		</div>
 	{/each}
 </div>
+
+{#if firstMapFirstBanSlot}
+	<div class="absolute top-[865px] left-[60px] text-2xl font-bold text-overlay-accent uppercase">
+		{rosterBySlot(firstMapFirstBanSlot).name} fick första ban map 1
+	</div>
+{/if}
 
 <div class="absolute top-[903px] left-[1090px] grid grid-flow-col grid-rows-2 gap-y-[5px]">
 	{#each allBans as { hero, slot } (hero.id + slot)}

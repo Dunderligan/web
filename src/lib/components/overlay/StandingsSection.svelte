@@ -3,6 +3,7 @@
 	import type { ClassValue } from 'svelte/elements';
 	import type { Table } from '#lib/server/standings.ts';
 	import RosterLogo from '../ui/RosterLogo.svelte';
+	import TextFit from '../ui/TextFit.svelte';
 
 	type Props = {
 		class?: ClassValue;
@@ -20,7 +21,7 @@
 <section
 	class={[
 		classProp,
-		'absolute top-[198px] left-[70px] grid w-[845px] auto-rows-[58px] grid-cols-[58px_1fr_110px_125px_135px] gap-y-1.25 text-4xl font-bold *:flex *:items-center *:justify-center *:bg-overlay-fg'
+		'absolute top-[198px] left-[70px] grid w-[845px] auto-rows-[58px] grid-cols-[58px_minmax(0,1fr)_110px_125px_135px] gap-y-1.25 text-4xl font-bold *:flex *:items-center *:justify-center *:bg-overlay-fg'
 	]}
 >
 	<div class="text-3xl">#</div>
@@ -41,9 +42,9 @@
 			{i + 1}
 		</div>
 
-		<div class="justify-start! px-2">
+		<div class="min-w-0 justify-start! px-2">
 			<RosterLogo class="mr-2" id={roster.id} size="md" />
-			<span>{roster.name}</span>
+			<TextFit>{roster.name}</TextFit>
 		</div>
 		<div>{score.mapWins}</div>
 		<div>{score.mapWins}/{score.mapLosses}/{score.mapDraws}</div>

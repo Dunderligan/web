@@ -77,5 +77,6 @@ export function bannedHeroes(
 				slot: decision!.slot
 			};
 		})
-		.filter((entry) => entry !== null);
+		.filter((entry) => entry !== null)
+		.toSorted((a, b) => a.slot.localeCompare(b.slot));
 }
