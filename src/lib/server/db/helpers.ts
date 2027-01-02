@@ -93,7 +93,8 @@ export const matchRosterQuery = entityQuery;
  */
 export const groupMatchOrder = {
 	playedAt: 'desc', // played matches by most recent first
-	scheduledAt: 'asc' // order planned by nearest scheduled first
+	scheduledAt: 'asc', // order planned by nearest scheduled first
+	id: 'asc' // tie-breaker by ID
 } as const;
 
 export const matchColumns = {

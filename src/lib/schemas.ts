@@ -55,15 +55,43 @@ export const decisionInputSchema = z.union([
 	z.object({ point: z.literal(DecisionPoint.SECOND_BAN), heroId: z.string() })
 ]);
 
-export const lenientList = <T extends z.ZodEnum>(item: T) =>
-	z.preprocess((v) => {
-		const raw = Array.isArray(v)
-			? v.flatMap((s) => (typeof s === 'string' ? s.split(',') : [s]))
-			: typeof v === 'string'
-				? v.split(',')
+/**
+ * Parses a list or string of enum values, in any of these formats:
+ * - comma-separated string: "scheduled,played"
+ * - array of strings: ["scheduled", "played"]
+ * - mixed: ["scheduled,played", "walkover"]
+ *
+ * Values can be negated with a leading `!`, yielding all enum values except for
+ * the negated ones. Both negated and non-negated values cannot be combined,
+ * in which case the negated values are ignored.
+ *
+ * Invalid values are ignored.
+ */
+export const enumList = <T extends z.ZodEnum>(item: T) =>
+	z.preprocess((value) => {
+		const tokens = Array.isArray(value)
+			? value.flatMap((entry) => (typeof entry === 'string' ? entry.split(',') : [entry]))
+			: typeof value === 'string'
+				? value.split(',')
 				: [];
 
-		return raw
-			.map((s) => (typeof s === 'string' ? s.trim() : s))
-			.filter((s) => item.safeParse(s).success);
+		const included: z.output<T>[] = [];
+		const excluded = new Set<string | number>();
+
+		for (const token of tokens) {
+			const entry = typeof token === 'string' ? token.trim() : token;
+			const negated = typeof entry === 'string' && entry.startsWith('!');
+			const parsed = item.safeParse(negated ? entry.slice(1).trim() : entry);
+			if (!parsed.success) continue;
+
+			if (negated) {
+				excluded.add(parsed.data);
+			} else {
+				included.push(parsed.data);
+			}
+		}
+
+		if (included.length > 0 || excluded.size === 0) return included;
+		// Numeric TypeScript enums also expose reverse-mapped names in options.
+		return item.options.filter((option) => !excluded.has(option) && item.safeParse(option).success);
 	}, z.array(item));

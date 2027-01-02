@@ -5,18 +5,21 @@ import { MatchState } from '#lib/types.ts';
 import z from 'zod';
 import { paramsToObject } from '#lib/util.ts';
 import type { User } from './db/schema/auth';
-import { lenientList } from '#lib/schemas.ts';
+import { enumList } from '#lib/schemas.ts';
 
 export const matchListParamsSchema = z.object({
 	rosterId: z.uuid().optional(),
 	divisionId: z.uuid().optional(),
 	seasonId: z.uuid().optional(),
-	state: lenientList(z.enum(MatchState)).optional(),
+	state: enumList(z.enum(MatchState))
+		// remove duplicated states
+		.transform((list) => [...new Set(list)])
+		.optional(),
 	isBracket: z.union([z.stringbool(), z.boolean()]).optional(),
 	hasDate: z.union([z.stringbool(), z.boolean()]).optional(),
 	includeEmpty: z.union([z.stringbool(), z.boolean()]).optional().default(false),
-	page: z.coerce.number().min(0).optional().default(0),
-	pageSize: z.coerce.number().min(1).optional()
+	page: z.coerce.number().int().min(0).optional().default(0),
+	pageSize: z.coerce.number().int().min(1).optional()
 });
 
 export type MatchListParams = z.infer<typeof matchListParamsSchema>;
@@ -52,7 +55,7 @@ export async function listMatches(user: User | null, params: MatchListParams) {
 				hiddenMatchFilter(user),
 				matchContextFilter({ seasonId, divisionId })
 			],
-			bracketId: isNull(!isBracket),
+			groupId: isNull(isBracket),
 			state: {
 				in: state
 			}

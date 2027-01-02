@@ -409,7 +409,7 @@ All parameters are optional, and if multiple parameters are provided, they are c
 - `seasonId`: string - filter matches in this season.
 - `isBracket`: boolean - if true, only return bracket matches. If false, only return group matches.
 - `includeEmpty`: boolean - if not set to true, filters out matches without any rosters assigned.
-- `state`: MatchState[] - filter matches in any of these states, delimited by comma. The filter can also be negated by prefixing the parameter with `!`, for example `state=!scheduled,cancelled` will return matches that are not scheduled or cancelled.
+- `state`: MatchState[] - filter matches in any of these states, delimited by comma. A value can also be negated by prefixing the parameter with `!`, for example `state=!scheduled,!cancelled` will return matches that are not scheduled or cancelled. Negations and non-negations cannot be mixed; in this case, the negated values will be ignored.
 - `page`: number - for pagination, zero-based.
 - `pageSize`: number - for pagination, number of items per page.
 

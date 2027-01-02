@@ -25,6 +25,38 @@ describe('parseMatchListParams', () => {
 		);
 	});
 
+	it('parses comma-separated states', () => {
+		expect(parseMatchListParams(new URLSearchParams('state=scheduled,played')).state).toEqual([
+			MatchState.SCHEDULED,
+			MatchState.PLAYED
+		]);
+	});
+
+	it('parses mixed states', () => {
+		expect(
+			parseMatchListParams(new URLSearchParams('state=scheduled,played&state=walkover')).state
+		).toEqual([MatchState.SCHEDULED, MatchState.PLAYED, MatchState.WALKOVER]);
+	});
+
+	it('deduplicates states', () => {
+		expect(
+			parseMatchListParams(new URLSearchParams('state=scheduled,played&state=scheduled')).state
+		).toEqual([MatchState.SCHEDULED, MatchState.PLAYED]);
+	});
+
+	it('parses inverted states', () => {
+		expect(parseMatchListParams(new URLSearchParams('state=!scheduled,!played')).state).toEqual([
+			MatchState.WALKOVER,
+			MatchState.CANCELLED
+		]);
+	});
+
+	it('ignores inverted states when combined with regular states', () => {
+		expect(
+			parseMatchListParams(new URLSearchParams('state=!scheduled,!walkover&state=walkover')).state
+		).toEqual([MatchState.WALKOVER]);
+	});
+
 	it('drops unrecognised states', () => {
 		expect(parseMatchListParams(new URLSearchParams('state=bogus')).state).toEqual([]);
 	});
